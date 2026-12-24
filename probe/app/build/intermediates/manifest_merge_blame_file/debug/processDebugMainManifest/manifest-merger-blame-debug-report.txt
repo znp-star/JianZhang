@@ -1,0 +1,88 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.jianji.ledger.probe"
+4    android:versionCode="2"
+5    android:versionName="0.2.0" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="29"
+8-->INJECTED
+9        android:targetSdkVersion="37" />
+9-->INJECTED
+10
+11    <application
+11-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:4:5-41:19
+12        android:allowBackup="false"
+12-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:5:9-36
+13        android:debuggable="true"
+14        android:extractNativeLibs="false"
+14-->INJECTED
+15        android:label="@string/app_name"
+15-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:6:9-41
+16        android:supportsRtl="true"
+16-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:7:9-35
+17        android:theme="@android:style/Theme.Material.Light.NoActionBar" >
+17-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:8:9-72
+18        <activity
+18-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:10:9-17:20
+19            android:name="com.jianji.ledger.probe.MainActivity"
+19-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:11:13-41
+20            android:exported="true" >
+20-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:12:13-36
+21            <intent-filter>
+21-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:13:13-16:29
+22                <action android:name="android.intent.action.MAIN" />
+22-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:14:17-69
+22-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:14:25-66
+23
+24                <category android:name="android.intent.category.LAUNCHER" />
+24-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:15:17-77
+24-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:15:27-74
+25            </intent-filter>
+26        </activity>
+27
+28        <service
+28-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:19:9-30:19
+29            android:name="com.jianji.ledger.probe.ProbeAccessibilityService"
+29-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:20:13-54
+30            android:exported="true"
+30-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:21:13-36
+31            android:label="@string/app_name"
+31-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:22:13-45
+32            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+32-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:23:13-79
+33            <intent-filter>
+33-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:24:13-26:29
+34                <action android:name="android.accessibilityservice.AccessibilityService" />
+34-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:25:17-92
+34-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:25:25-89
+35            </intent-filter>
+36
+37            <meta-data
+37-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:27:13-29:72
+38                android:name="android.accessibilityservice"
+38-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:28:17-60
+39                android:resource="@xml/accessibility_service_config" />
+39-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:29:17-69
+40        </service>
+41        <service
+41-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:32:9-40:19
+42            android:name="com.jianji.ledger.probe.ProbeNotificationService"
+42-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:33:13-53
+43            android:exported="true"
+43-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:34:13-36
+44            android:label="@string/app_name"
+44-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:35:13-45
+45            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+45-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:36:13-87
+46            <intent-filter>
+46-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:37:13-39:29
+47                <action android:name="android.service.notification.NotificationListenerService" />
+47-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:38:17-99
+47-->D:\Ai\JianZhang\probe\app\src\main\AndroidManifest.xml:38:25-96
+48            </intent-filter>
+49        </service>
+50    </application>
+51
+52</manifest>

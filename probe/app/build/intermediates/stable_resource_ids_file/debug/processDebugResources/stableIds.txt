@@ -1,0 +1,3 @@
+com.jianji.ledger.probe:xml/accessibility_service_config = 0x7f020000
+com.jianji.ledger.probe:string/app_name = 0x7f010001
+com.jianji.ledger.probe:string/a11y_desc = 0x7f010000

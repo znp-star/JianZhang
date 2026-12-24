@@ -1,0 +1,2 @@
+#- File Locator -
+listingFile=../../../../outputs/apk/wechat/debug/output-metadata.json

@@ -1,0 +1,4 @@
+com.jianji.ledger.probe
+string a11y_desc
+string app_name
+xml accessibility_service_config

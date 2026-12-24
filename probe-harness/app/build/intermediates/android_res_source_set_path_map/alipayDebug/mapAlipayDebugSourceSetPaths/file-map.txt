@@ -1,0 +1,10 @@
+com.jianji.ledger.harness.app-alipay-0 D:\Ai\JianZhang\probe-harness\app\build\generated\res\pngs\alipay\debug
+com.jianji.ledger.harness.app-updated_navigation_xml-1 D:\Ai\JianZhang\probe-harness\app\build\generated\updated_navigation_xml\alipayDebug
+com.jianji.ledger.harness.app-packageAlipayDebugResources-2 D:\Ai\JianZhang\probe-harness\app\build\intermediates\incremental\alipayDebug\packageAlipayDebugResources\merged.dir
+com.jianji.ledger.harness.app-packageAlipayDebugResources-3 D:\Ai\JianZhang\probe-harness\app\build\intermediates\incremental\alipayDebug\packageAlipayDebugResources\stripped.dir
+com.jianji.ledger.harness.app-alipayDebug-4 D:\Ai\JianZhang\probe-harness\app\build\intermediates\merged_res\alipayDebug\mergeAlipayDebugResources
+com.jianji.ledger.harness.app-alipay-5 D:\Ai\JianZhang\probe-harness\app\src\alipay\res
+com.jianji.ledger.harness.app-alipayDebug-6 D:\Ai\JianZhang\probe-harness\app\src\alipayDebug\res
+com.jianji.ledger.harness.app-debug-7 D:\Ai\JianZhang\probe-harness\app\src\debug\res
+com.jianji.ledger.harness.app-main-8 D:\Ai\JianZhang\probe-harness\app\src\main\res
+gradleHome-0 C:\Users\76650\.gradle

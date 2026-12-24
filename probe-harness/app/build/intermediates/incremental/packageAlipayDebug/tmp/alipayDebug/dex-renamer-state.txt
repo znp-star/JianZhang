@@ -1,0 +1,13 @@
+#Thu Dec 24 17:06:07 GMT+08:00 2026
+base.0=D\:\\Ai\\JianZhang\\probe-harness\\app\\build\\intermediates\\dex\\alipayDebug\\mergeExtDexAlipayDebug\\classes.dex
+base.1=D\:\\Ai\\JianZhang\\probe-harness\\app\\build\\intermediates\\dex\\alipayDebug\\mergeProjectDexAlipayDebug\\0\\classes.dex
+base.2=D\:\\Ai\\JianZhang\\probe-harness\\app\\build\\intermediates\\dex\\alipayDebug\\mergeProjectDexAlipayDebug\\11\\classes.dex
+base.3=D\:\\Ai\\JianZhang\\probe-harness\\app\\build\\intermediates\\global_synthetics_dex\\alipayDebug\\generateAlipayDebugGlobalSynthetics\\classes.dex
+path.0=classes.dex
+path.1=0/classes.dex
+path.2=11/classes.dex
+path.3=classes.dex
+renamed.0=classes.dex
+renamed.1=classes2.dex
+renamed.2=classes3.dex
+renamed.3=classes4.dex
