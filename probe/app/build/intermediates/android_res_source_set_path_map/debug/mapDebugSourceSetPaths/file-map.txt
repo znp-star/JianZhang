@@ -1,8 +1,0 @@
-com.jianji.ledger.probe.app-pngs-0 D:\Ai\JianZhang\probe\app\build\generated\res\pngs\debug
-com.jianji.ledger.probe.app-updated_navigation_xml-1 D:\Ai\JianZhang\probe\app\build\generated\updated_navigation_xml\debug
-com.jianji.ledger.probe.app-packageDebugResources-2 D:\Ai\JianZhang\probe\app\build\intermediates\incremental\debug\packageDebugResources\merged.dir
-com.jianji.ledger.probe.app-packageDebugResources-3 D:\Ai\JianZhang\probe\app\build\intermediates\incremental\debug\packageDebugResources\stripped.dir
-com.jianji.ledger.probe.app-debug-4 D:\Ai\JianZhang\probe\app\build\intermediates\merged_res\debug\mergeDebugResources
-com.jianji.ledger.probe.app-debug-5 D:\Ai\JianZhang\probe\app\src\debug\res
-com.jianji.ledger.probe.app-main-6 D:\Ai\JianZhang\probe\app\src\main\res
-gradleHome-0 C:\Users\76650\.gradle

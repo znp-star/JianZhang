@@ -85,6 +85,7 @@ public class MainActivity extends Activity {
         root.addView(bodyText(
                 "用途：在这台小米手机上采集微信、支付宝的支付 / 转账 / 红包等页面文字和通知原文，供后续解析规则使用。\n"
                         + "隐私保护：只保存与支付/转账/红包/退款/账单详情相关的页面；密码页、普通聊天页面、非支付通知会自动跳过，不会保存。\n"
+                        + "被跳过的页面只记录“元数据诊断”（包名、页面类名、文本条数、跳过原因），不记录任何页面文字。\n"
                         + "本工具只把数据存在本机，不联网、不记账；测试完成后可以卸载。",
                 14, Color.parseColor("#333333")));
 
@@ -168,7 +169,9 @@ public class MainActivity extends Activity {
 
         long a11yCount = store.getA11yCount();
         long notifCount = store.getNotifCount();
-        countsView.setText("已采集：页面 " + a11yCount + " 条 · 通知 " + notifCount + " 条");
+        long diagCount = store.getDiagCount();
+        countsView.setText("已采集：页面 " + a11yCount + " 条 · 通知 " + notifCount
+                + " 条 · 跳过诊断 " + diagCount + " 条");
         previewView.setText(store.getPreview(4, 180));
     }
 

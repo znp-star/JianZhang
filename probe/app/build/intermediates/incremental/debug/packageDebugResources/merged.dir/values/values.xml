@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="a11y_desc">仅用于阶段 0 真机样本采集：读取微信、支付宝页面上的文字并保存在本机，不联网、不记账。</string>
-    <string name="app_name">简账探针</string>
-</resources>

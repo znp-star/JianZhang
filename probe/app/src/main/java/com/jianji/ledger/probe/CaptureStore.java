@@ -109,6 +109,26 @@ public final class CaptureStore {
         }
     }
 
+    /** 诊断元数据：被过滤/文本为空的页面只记录包名、类名、文本条数、原因，不含任何页面文字。 */
+    public synchronized void appendDiag(String pkg, String eventType, String className,
+                                        int textCount, String reason, int windowsRoots,
+                                        boolean activeRootOk, boolean sourceRootOk) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("kind", "diag");
+            o.put("pkg", pkg);
+            o.put("eventType", eventType);
+            o.put("className", safe(className));
+            o.put("textCount", textCount);
+            o.put("reason", safe(reason));
+            o.put("windowsRoots", windowsRoots);
+            o.put("activeRootOk", activeRootOk);
+            o.put("sourceRootOk", sourceRootOk);
+            append(o);
+        } catch (Exception ignored) {
+        }
+    }
+
     private void append(JSONObject o) throws Exception {
         if (logFile.exists() && logFile.length() > MAX_FILE_BYTES) {
             return; // 防止无限增长；已有数据足够分析
@@ -123,7 +143,8 @@ public final class CaptureStore {
         try (FileOutputStream fos = new FileOutputStream(logFile, true)) {
             fos.write(line);
         }
-        String key = "a11y".equals(o.optString("kind")) ? "count_a11y" : "count_notif";
+        String kind = o.optString("kind");
+        String key = "a11y".equals(kind) ? "count_a11y" : "notif".equals(kind) ? "count_notif" : "count_diag";
         prefs.edit().putLong(key, prefs.getLong(key, 0) + 1).apply();
     }
 
@@ -135,6 +156,10 @@ public final class CaptureStore {
 
     public synchronized long getNotifCount() {
         return prefs.getLong("count_notif", 0);
+    }
+
+    public synchronized long getDiagCount() {
+        return prefs.getLong("count_diag", 0);
     }
 
     public synchronized long getTotalCount() {
@@ -178,10 +203,11 @@ public final class CaptureStore {
         JSONObject meta = new JSONObject();
         meta.put("kind", "meta");
         meta.put("app", "jianzhang-probe");
-        meta.put("version", "0.2.0");
+        meta.put("version", "0.3.0");
         meta.put("exportedAt", formatTime(System.currentTimeMillis()));
         meta.put("a11yCount", getA11yCount());
         meta.put("notifCount", getNotifCount());
+        meta.put("diagCount", getDiagCount());
         sb.append(meta.toString()).append('\n');
 
         if (logFile.exists()) {
@@ -229,6 +255,7 @@ public final class CaptureStore {
         prefs.edit()
                 .remove("count_a11y")
                 .remove("count_notif")
+                .remove("count_diag")
                 .remove("last_export_uri")
                 .remove("last_export_name")
                 .apply();

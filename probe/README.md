@@ -1,12 +1,19 @@
-# 简账探针（阶段 0）v0.2.0
+# 简账探针（阶段 0）v0.3.0
 
 一次性真机采样工具，用来确认微信、支付宝的页面文字和通知原文里能否拿到金额、商户/对方、方向、单号。不是正式 App 的一部分，采样完成即可卸载。
 
-- 安装包：`D:\Ai\JianZhang\简账探针-v0.2.0.apk`（约 2.6MB，debug 签名）
+- 安装包：`D:\Ai\JianZhang\简账探针-v0.3.0.apk`（约 2.6MB，debug 签名）
 - 包名：`com.jianji.ledger.probe`
 - 不申请联网权限，数据只保存在应用私有目录，导出时写到系统“下载”目录。
 
-## 隐私过滤（v0.2.0 新增）
+## v0.3.0 改动
+
+- 取节点方式改为三种依次尝试：`getWindows()` → `getRootInActiveWindow()` → `event.getSource()`，降低某一种方式拿不到内容时漏采的概率。
+- 新增**跳过诊断**：对文本为空或被隐私过滤的页面，只记录不涉隐私的元数据（`kind=diag`：包名、事件类型、页面类名、文本条数、跳过原因 `empty_text / password_node / password_text / keypad / chat / not_payment`、三种取节点方式是否成功），**不记录任何页面文字**。
+- 扩充支付关键词（如 `¥`、`￥`、`向商家付钱`、`交易详情`、`账单管理`、`余额明细`、`收款时间`、`转账成功`、`付款方式`），减少支付页被误过滤。
+- 导出 meta 增加 `diagCount`；界面计数增加“跳过诊断 N 条”。
+
+## 隐私过滤（v0.2.0 起）
 
 采集前先经过过滤，以下内容**不会保存**：
 
@@ -16,9 +23,7 @@
 - 与支付/转账/红包/退款/账单详情无关的页面；
 - 非官方号发出的通知、普通聊天消息通知（标题不是微信支付/支付宝/服务通知/交易提醒等）。
 
-只保存以下页面/通知：出现支付成功、付款成功、交易成功、已支付、转账给、转账详情、待对方收款、群收款、红包、已领取、退款、账单详情、交易单号、商户全称、收款方、收款商户、支付方式、付款码等关键词的页面，以及微信支付/支付宝官方号的支付类通知。
-
-建议仍然用测试好友或空白群来测试转账/红包，避免打开无关的私人聊天。
+被跳过的页面只留下 `diag` 元数据（不含页面文字），用于判断探针是否收到了事件、以及为什么没入库。
 
 ## 安装与授权
 
@@ -43,15 +48,7 @@
 
 JSON Lines（每行一条 JSON）：
 
-- `kind=meta`：导出元信息（version=0.2.0）
+- `kind=meta`：导出元信息（version=0.3.0，含 a11yCount / notifCount / diagCount）
 - `kind=a11y`：无障碍采集，字段含 `time/scenario/pkg/eventType/className/texts[]`
 - `kind=notif`：通知采集，字段含 `time/scenario/pkg/title/text/bigText/textLines/extras`
-
-## 自测记录（模拟器，Android 14）
-
-用 `probe-harness/` 里的替身 App（冒充 `com.tencent.mm` / `com.eg.android.AlipayGphone`）验证：
-
-- 正常支付页、转账页、微信/支付宝官方支付通知被正确采集
-- 假聊天页、假密码页、假聊天通知均被过滤，未写入日志
-- 场景切换后日志标签正确（wx_pay / ali_pay）
-- 导出到“下载”、JSONL 校验、清空数据正常，无崩溃
+- `kind=diag`：跳过诊断元数据（无页面文字），字段含 `time/scenario/pkg/eventType/className/textCount/reason/windowsRoots/activeRootOk/sourceRootOk`

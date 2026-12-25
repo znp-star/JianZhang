@@ -11,7 +11,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** 探针无障碍服务：只读取微信、支付宝页面上的文字并落盘，不做任何记账或判断。 */
+/**
+ * 探针无障碍服务：只读取微信、支付宝的支付相关页面文字并落盘。
+ * v0.3.0 新增：
+ *  - 依次尝试 getWindows()、getRootInActiveWindow()、event.getSource() 三种方式取节点，避免某一种拿不到根节点时漏采；
+ *  - 被过滤/文本为空的页面只记录“不含页面内容”的诊断元数据（kind=diag），用于判断是没收到事件还是被过滤；
+ *  - 隐私过滤保持不变：密码页、聊天页、非支付页一律不保存文字。
+ */
 public class ProbeAccessibilityService extends AccessibilityService {
 
     private static final int MAX_TEXTS = 300;
@@ -19,15 +25,17 @@ public class ProbeAccessibilityService extends AccessibilityService {
     private static final int MAX_NODES = 800;
     private static final long SAME_SNAPSHOT_DEBOUNCE_MS = 2500;
     private static final long CONTENT_THROTTLE_MS = 300;
+    private static final long DIAG_THROTTLE_MS = 1500;
 
     private long lastContentRunAt = 0;
     private long lastSnapshotAt = 0;
     private String lastFingerprint = "";
+    private String lastDiagKey = "";
+    private long lastDiagAt = 0;
 
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
-        // 运行时再强调一次关注范围，避免被其它设置覆盖
         AccessibilityServiceInfo info = getServiceInfo();
         if (info != null) {
             info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
@@ -61,36 +69,63 @@ public class ProbeAccessibilityService extends AccessibilityService {
         }
         lastContentRunAt = now;
 
+        String eventTypeName = stateChanged ? "windowStateChanged" : "windowContentChanged";
+        String className = event.getClassName() == null ? "" : event.getClassName().toString();
+
         List<String> texts = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         int[] nodeCounter = {0};
         boolean[] truncated = {false};
         boolean[] passwordNodeFound = {false};
+        int windowsRoots = 0;
+        boolean activeRootOk = false;
+        boolean sourceRootOk = false;
 
         try {
             List<AccessibilityWindowInfo> windows = getWindows();
             if (windows != null) {
                 for (AccessibilityWindowInfo w : windows) {
                     AccessibilityNodeInfo root = w.getRoot();
-                    if (root == null) {
+                    if (root == null || !samePackage(root, pkg)) {
                         continue;
                     }
-                    CharSequence rootPkg = root.getPackageName();
-                    if (rootPkg == null || !pkg.contentEquals(rootPkg)) {
-                        continue;
-                    }
+                    windowsRoots++;
                     collect(root, texts, seen, nodeCounter, truncated, passwordNodeFound);
                 }
             }
         } catch (Exception ignored) {
-            // 个别窗口取不到内容时忽略本次
+        }
+
+        try {
+            AccessibilityNodeInfo activeRoot = getRootInActiveWindow();
+            if (activeRoot != null && samePackage(activeRoot, pkg)) {
+                activeRootOk = true;
+                collect(activeRoot, texts, seen, nodeCounter, truncated, passwordNodeFound);
+            }
+        } catch (Exception ignored) {
+        }
+
+        try {
+            AccessibilityNodeInfo source = event.getSource();
+            if (source != null && samePackage(source, pkg)) {
+                sourceRootOk = true;
+                collect(source, texts, seen, nodeCounter, truncated, passwordNodeFound);
+            }
+        } catch (Exception ignored) {
         }
 
         if (texts.isEmpty()) {
+            // 只记录元数据，不记录任何页面文字
+            logDiag(pkg, eventTypeName, className, 0, "empty_text",
+                    windowsRoots, activeRootOk, sourceRootOk);
             return;
         }
-        // 隐私过滤：密码页、普通聊天页、非支付相关页面一律不落盘
-        if (!shouldKeepSnapshot(texts, passwordNodeFound[0])) {
+
+        String reason = checkSnapshot(texts, passwordNodeFound[0]);
+        if (!"ok".equals(reason)) {
+            // 隐私过滤命中：只记录元数据与跳过原因，不保存文本
+            logDiag(pkg, eventTypeName, className, texts.size(), reason,
+                    windowsRoots, activeRootOk, sourceRootOk);
             return;
         }
 
@@ -101,24 +136,39 @@ public class ProbeAccessibilityService extends AccessibilityService {
         lastFingerprint = fingerprint;
         lastSnapshotAt = now;
 
-        String className = event.getClassName() == null ? "" : event.getClassName().toString();
-        CaptureStore.get(this).appendA11y(
-                pkg,
-                stateChanged ? "windowStateChanged" : "windowContentChanged",
-                className,
-                texts,
-                truncated[0]);
+        CaptureStore.get(this).appendA11y(pkg, eventTypeName, className, texts, truncated[0]);
+    }
+
+    private void logDiag(String pkg, String eventType, String className, int textCount,
+                         String reason, int windowsRoots, boolean activeRootOk, boolean sourceRootOk) {
+        long now = System.currentTimeMillis();
+        String key = pkg + "|" + eventType + "|" + className + "|" + textCount + "|" + reason
+                + "|" + windowsRoots + "|" + activeRootOk + "|" + sourceRootOk;
+        if (key.equals(lastDiagKey) && now - lastDiagAt < DIAG_THROTTLE_MS) {
+            return;
+        }
+        lastDiagKey = key;
+        lastDiagAt = now;
+        CaptureStore.get(this).appendDiag(pkg, eventType, className, textCount, reason,
+                windowsRoots, activeRootOk, sourceRootOk);
+    }
+
+    private static boolean samePackage(AccessibilityNodeInfo node, String pkg) {
+        CharSequence p = node.getPackageName();
+        return p != null && pkg.contentEquals(p);
     }
 
     /**
-     * 隐私过滤：
-     * 1) 任何节点声明为密码输入框，或页面出现“支付密码/请输入密码”等字样 → 整页跳过；
-     * 2) 聊天界面（底部有“按住说话/发送+表情”）→ 整页跳过，避免收集聊天记录；
-     * 3) 只保留支付/转账/红包/退款/账单详情相关的页面。
+     * 隐私过滤并判断页面类型：
+     * 1) 密码输入框节点 / “支付密码/请输入密码”等字样 / 纯数字键盘 → 跳过；
+     * 2) 聊天界面（“按住说话”或“表情+发送/更多”）→ 跳过；
+     * 3) 只保留支付/转账/红包/退款/账单详情相关页面。
+     *
+     * @return "ok" 表示可以保存，其余值为跳过原因
      */
-    static boolean shouldKeepSnapshot(List<String> texts, boolean passwordNodeFound) {
+    static String checkSnapshot(List<String> texts, boolean passwordNodeFound) {
         if (passwordNodeFound) {
-            return false;
+            return "password_node";
         }
         String all = String.join("\n", texts);
         String[] passwordMarkers = {
@@ -127,43 +177,39 @@ public class ProbeAccessibilityService extends AccessibilityService {
         };
         for (String k : passwordMarkers) {
             if (all.contains(k)) {
-                return false;
+                return "password_text";
             }
         }
-        // 纯数字键盘页（密码键盘可能不暴露密码标记，额外兜底跳过）
         int digitKeys = 0;
-        int digitLike = 0;
         for (String t : texts) {
             if (t.matches("[0-9]")) {
                 digitKeys++;
             }
-            if (t.length() <= 2) {
-                digitLike++;
-            }
         }
         if (digitKeys >= 5) {
-            return false;
+            return "keypad";
         }
-        // 聊天界面：跳过
         boolean chatUi = all.contains("按住 说话") || all.contains("按住说话")
                 || all.contains("按住语音") || all.contains("按住 语音")
                 || (all.contains("表情") && (all.contains("发送") || all.contains("更多")));
         if (chatUi) {
-            return false;
+            return "chat";
         }
         String[] payKeywords = {
                 "支付成功", "付款成功", "交易成功", "已支付", "支付凭证", "已付款",
                 "待对方收款", "已转账", "转账给", "转账详情", "已被接收", "已收款",
                 "群收款", "发起收款", "红包", "已领取", "退款", "账单详情",
                 "交易单号", "商户全称", "收款方", "收款商户", "支付方式", "付款码",
-                "收款到账", "零钱提现", "信用卡还款", "理财通"
+                "收款到账", "零钱提现", "信用卡还款", "理财通",
+                "¥", "￥", "向商家付钱", "交易详情", "账单管理", "余额明细", "收款时间",
+                "转账成功", "付款方式"
         };
         for (String k : payKeywords) {
             if (all.contains(k)) {
-                return true;
+                return "ok";
             }
         }
-        return false;
+        return "not_payment";
     }
 
     private void collect(AccessibilityNodeInfo node, List<String> out, Set<String> seen,
@@ -222,7 +268,6 @@ public class ProbeAccessibilityService extends AccessibilityService {
                 }
             } catch (Exception ignored) {
             } finally {
-                // 兼容旧系统；新系统 recycle 已废弃但调用无害
                 if (child != null) {
                     try {
                         child.recycle();
@@ -235,6 +280,5 @@ public class ProbeAccessibilityService extends AccessibilityService {
 
     @Override
     public void onInterrupt() {
-        // 无需处理
     }
 }

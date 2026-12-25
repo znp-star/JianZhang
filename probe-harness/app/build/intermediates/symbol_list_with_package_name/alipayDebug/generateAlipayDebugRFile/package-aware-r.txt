@@ -1,2 +1,0 @@
-com.jianji.ledger.harness
-string app_name

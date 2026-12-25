@@ -1,2 +1,0 @@
-#- File Locator -
-listingFile=../../../../outputs/apk/alipay/debug/output-metadata.json

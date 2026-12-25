@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>简账 · 交互原型</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 内联 SVG 图标库（不使用 emoji 作为图标） -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="4" rx="1.6"/><rect x="13" y="11" width="7" height="9" rx="1.6"/><rect x="4" y="14" width="7" height="6" rx="1.6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.6h6L9 21.5l8.6-11.2h-6l1.4-7.8Z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></symbol>
+    <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5.5 5.7v5.2c0 4.6 2.8 7.6 6.5 9.6 3.7-2 6.5-5 6.5-9.6V5.7L12 3Z"/><path d="m9 12 2.2 2.2L15.2 10"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.2"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24"><path d="M7 3v7.5M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 10.5V21M17 3c-2 2-3 4.2-3 7.2 0 2.1 1.2 3.3 3 3.3V21M17 3v10.5"/></symbol>
+    <symbol id="i-transport" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="12.5" rx="3.2"/><path d="M4 11h16M7 20v-3M17 20v-3"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></symbol>
+    <symbol id="i-shopping" viewBox="0 0 24 24"><path d="M5.5 8h13l1 12.5h-15L5.5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></symbol>
+    <symbol id="i-daily" viewBox="0 0 24 24"><rect x="4" y="7.5" width="16" height="12.5" rx="3"/><path d="M8.5 7.5V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v2.5M4 12.5h16M12 12.5v3"/></symbol>
+    <symbol id="i-housing" viewBox="0 0 24 24"><path d="m3.5 11 8.5-7 8.5 7"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></symbol>
+    <symbol id="i-ent" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.5 16 12l-6 3.5v-7Z"/></symbol>
+    <symbol id="i-medical" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8v8M8 12h8"/></symbol>
+    <symbol id="i-social" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="4" rx="1.2"/><path d="M5.5 12v8h13v-8M12 8v12M12 8c-1.8-4-6-3.8-6-1.2S9.8 7.6 12 8Zm0 0c1.8-4 6-3.8 6-1.2S14.2 7.6 12 8Z"/></symbol>
+    <symbol id="i-other" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+    <symbol id="i-pending" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.8 9.3a2.4 2.4 0 1 1 3.4 2.2c-.8.4-1.2 1-1.2 1.9M12 16.8v.2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.2 2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4.5 4.5v12.5H6V3.5Z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h6"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="m3.8 12.2 8-8h7.4v7.4l-8 8-7.4-7.4Z"/><circle cx="15.5" cy="8.5" r="1.3"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24"><rect x="7" y="7.5" width="10" height="12" rx="5"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5M4 11h3M17 11h3M4.5 17h2.8M16.7 17h2.8M12 11v8"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2ZM10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5L4.5 11 10 9l2-5.5ZM19 3.5v3M17.5 5h3"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h10A2.5 2.5 0 0 1 19 7.5V9h1.5v8.5H6.5A2.5 2.5 0 0 1 4 15V7.5Z"/><path d="M4 8.5h15M16 13h2"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.2"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8 13.5h.2M12 13.5h.2M16 13.5h.2M8 17h.2M12 17h.2"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="m7 14 4-4 3 2.5 4.5-5.5"/><circle cx="7" cy="14" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="14" cy="12.5" r="1"/><circle cx="18.5" cy="7" r="1"/></symbol>
+  </svg>
+
+  <div class="stage">
+    <!-- 左侧：原型说明 / 设计系统 / 跳转 -->
+    <aside class="side-panel" aria-label="原型说明">
+      <div class="side-head">
+        <div class="side-eyebrow">交互原型 · v0.1</div>
+        <h1>简账</h1>
+        <p class="side-desc">只记支出的本机记账 App。微信 / 支付宝自动记账、离线语音记一笔、月度占比一眼看清。下面是可点击原型与设计说明。</p>
+      </div>
+
+      <div class="side-card">
+        <div class="side-card-title">外观</div>
+        <div class="seg" role="group" aria-label="主题切换">
+          <button id="themeLight" class="seg-btn active" onclick="setTheme('light')">日间</button>
+          <button id="themeDark" class="seg-btn" onclick="setTheme('dark')">夜间</button>
+        </div>
+        <div class="token-row">
+          <div class="swatch" style="--sw:#6774FF"><span>靛蓝</span><code>#6774FF</code></div>
+          <div class="swatch" style="--sw:#7C5CFF"><span>紫罗兰</span><code>#7C5CFF</code></div>
+          <div class="swatch" style="--sw:#F0644B"><span>珊瑚橙</span><code>#F0644B</code></div>
+          <div class="swatch" style="--sw:#D9B767"><span>黑金</span><code>#D9B767</code></div>
+        </div>
+        <p class="side-note">4 套预设主题可随时切换：靛蓝 / 紫罗兰 / 珊瑚橙 / 黑金（默认靛蓝）。每套都支持日间、夜间与跟随系统；适度圆角卡片、柔和阴影、Manrope 数字。参考 Dribbble 个人财务 / 记账类 App 的现代卡片化与环形图表达，并按 ui-ux-pro-max 规范检查对比度、44px 触控区、焦点态与 reduced-motion。</p>
+      </div>
+
+      <div class="side-card">
+        <div class="side-card-title">页面跳转</div>
+        <div class="jump-list" id="jumpList">
+          <button data-go="home" class="jump-btn active"><span>01</span>月度首页</button>
+          <button data-go="stats" class="jump-btn"><span>02</span>统计图表</button>
+          <button data-go="calendar" class="jump-btn"><span>03</span>日期视图</button>
+          <button data-go="home" data-action="add" class="jump-btn"><span>04</span>记一笔 · 语音</button>
+          <button data-go="auto" class="jump-btn"><span>05</span>自动记账</button>
+          <button data-go="audit" class="jump-btn"><span>06</span>抽查明细</button>
+          <button data-go="settings" class="jump-btn"><span>07</span>设置 / 数据</button>
+          <button data-go="debug" class="jump-btn"><span>08</span>调试页</button>
+        </div>
+        <p class="side-note">也可以直接在手机里点：首页专注总额与明细，点首页顶部的“2026年12月”日期或底部“统计”打开统计页（日历、支出占比、消费趋势折线图）；点“去分类”、点任意记录编辑、左滑首页记录显示删除图标（统计页的当天明细不可删除）、点底部正中凸起的“＋”记一笔或语音录入。</p>
+      </div>
+
+      <div class="side-card">
+        <div class="side-card-title">已确认的交互要点</div>
+        <ul class="question-list">
+          <li>首页只展示本月总支出、待分类提醒与明细；图表集中在统计页。</li>
+          <li>点首页月份文字进入统计页；日历、占比与月趋势跟随所选月份（周趋势以今天为终点，年趋势以当前自然年为终点）。</li>
+          <li>首页、搜索、抽查、日期视图的记录行左滑显示删除图标，删除需二次确认；<strong>统计页选中的当天明细不可删除</strong>，仅可点击编辑（可改日期，只到天）。</li>
+          <li>编辑弹层不提供删除按钮和“不计入支出”；转账 / 红包可设“对方以后不算支出”。</li>
+          <li>分类管理中点击分类可改名，按住左侧手柄可拖拽排序；内置不可删，自建可删。</li>
+          <li>联网仅用于检查更新与下载安装包；账本、语音与统计完全在本机处理。</li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- 手机 -->
+    <div class="device-wrap">
+      <div class="deadline-tag">可点击原型</div>
+      <div class="phone-shell">
+        <div class="phone" id="phone">
+          <div class="statusbar">
+            <span>11:56</span>
+            <span class="status-icons" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 18v-4M8.5 18v-7M13 18V8M17.5 18V5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M3.5 9.5a12 12 0 0 1 17 0M6.5 13a8 8 0 0 1 11 0M10 16.5a3.6 3.6 0 0 1 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>
+              <svg viewBox="0 0 28 16" width="24" height="14"><rect x="1" y="2" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="4.5" width="15" height="7" rx="1.6" fill="currentColor"/><path d="M25 6v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+          </div>
+
+          <main class="screens" id="screens">
+            <section class="screen active" id="screen-home" aria-label="月度首页"></section>
+            <section class="screen" id="screen-stats" aria-label="统计"></section>
+            <section class="screen" id="screen-calendar" aria-label="日期视图"></section>
+            <section class="screen" id="screen-auto" aria-label="自动记账"></section>
+            <section class="screen" id="screen-audit" aria-label="抽查明细"></section>
+            <section class="screen" id="screen-settings" aria-label="设置"></section>
+            <section class="screen" id="screen-debug" aria-label="调试"></section>
+          </main>
+
+          <nav class="tabbar" id="tabbar" aria-label="主导航">
+            <svg class="tabbar-bg" viewBox="0 0 350 84" preserveAspectRatio="none" aria-hidden="true">
+              <path class="bar-shape" d="M 24 84 L 326 84 A 24 24 0 0 0 350 60 L 350 48 A 24 24 0 0 0 326 24 L 228 24 C 219 24 214 21 210 15 C 203 5 191 2 175 2 C 159 2 147 5 140 15 C 136 21 131 24 122 24 L 24 24 A 24 24 0 0 0 0 48 L 0 60 A 24 24 0 0 0 24 84 Z"/>
+            </svg>
+            <button class="tab" data-tab="home" onclick="go('home')">
+              <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>月度</span>
+            </button>
+            <button class="tab" data-tab="auto" onclick="go('auto')">
+              <svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg><span>自动记账</span>
+            </button>
+            <button class="tab-action" onclick="openAddSheet()" aria-label="记一笔" title="记一笔">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+            </button>
+            <button class="tab" data-tab="stats" onclick="go('stats')">
+              <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>统计</span>
+            </button>
+            <button class="tab" data-tab="settings" onclick="go('settings')">
+              <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span>设置</span>
+            </button>
+          </nav>
+
+          <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+          <div class="phone-toast" id="phoneToast" role="status" aria-live="polite"></div>
+
+          <div class="search-overlay" id="overlaySearch" role="dialog" aria-label="搜索账单"></div>
+          <div class="overlay" id="overlayAdd" role="dialog" aria-modal="true" aria-label="记一笔"></div>
+          <div class="overlay" id="overlayPicker" role="dialog" aria-modal="true" aria-label="选择分类"></div>
+          <div class="overlay" id="overlayInfo" role="dialog" aria-modal="true" aria-label="详情"></div>
+          <div class="overlay center" id="overlayConfirm" role="dialog" aria-modal="true" aria-label="确认"></div>
+        </div>
+      </div>
+      <div class="phone-caption">390 × 844 · 所见即原型，数据为演示样例</div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
