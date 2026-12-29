@@ -202,3 +202,125 @@ fun NewCategoryDialog(
         },
     )
 }
+
+/**
+ * 通用分类改名弹窗（分类管理重命名等场景复用）：
+ * - 标题 [title]，可选说明 [subtitle]，输入框初始值 [initialName]，最多 [CategoryRules.MAX_NAME_LENGTH] 个字
+ * - 确认按钮文案 [confirmLabel]；点击调用 [onConfirm]，返回错误文案时保留弹窗并显示在输入框下方，
+ *   返回 null 表示成功并关闭弹窗
+ */
+@Composable
+fun CategoryNameDialog(
+    title: String,
+    initialName: String,
+    confirmLabel: String,
+    onConfirm: (String) -> String?,
+    onDismiss: () -> Unit,
+    subtitle: String? = null,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colorScheme.surface,
+        title = {
+            Text(
+                text = title,
+                color = colorScheme.onSurface,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        color = colorScheme.onSurfaceVariant,
+                        fontSize = 11.5.sp,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+                val fieldShape = RoundedCornerShape(11.dp)
+                BasicTextField(
+                    value = name,
+                    onValueChange = { value ->
+                        if (value.length <= CategoryRules.MAX_NAME_LENGTH) {
+                            name = value
+                            errorMessage = null
+                        }
+                    },
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = colorScheme.onSurface,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    cursorBrush = SolidColor(colorScheme.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .semantics { contentDescription = "分类名称" },
+                    decorationBox = { innerTextField ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .clip(fieldShape)
+                                .background(colorScheme.surfaceVariant)
+                                .border(1.dp, colorScheme.outlineVariant, fieldShape)
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (name.isEmpty()) {
+                                Text(
+                                    text = "分类名称（最多 8 个字）",
+                                    color = colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                    fontSize = 13.sp,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
+                if (errorMessage != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = errorMessage!!,
+                        color = colorScheme.error,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val error = onConfirm(name)
+                    if (error == null) {
+                        onDismiss()
+                    } else {
+                        errorMessage = error
+                    }
+                },
+            ) {
+                Text(
+                    text = confirmLabel,
+                    color = colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "取消",
+                    color = colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    )
+}
