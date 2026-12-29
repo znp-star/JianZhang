@@ -12,6 +12,9 @@ interface ExpenseDao {
     @Query("SELECT * FROM expenses ORDER BY occurredAt DESC, id DESC")
     fun observeAll(): Flow<List<ExpenseEntity>>
 
+    @Query("SELECT * FROM expenses ORDER BY occurredAt DESC, id DESC")
+    suspend fun getAll(): List<ExpenseEntity>
+
     @Query("SELECT * FROM expenses WHERE id = :id")
     suspend fun getById(id: Long): ExpenseEntity?
 
