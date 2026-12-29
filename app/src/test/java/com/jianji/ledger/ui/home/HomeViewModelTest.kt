@@ -145,4 +145,59 @@ class HomeViewModelTest {
         assertTrue(afterDelete.pending.isEmpty())
         assertTrue(afterDelete.groups.isEmpty())
     }
+
+    @Test
+    fun jumpToMonthClampsToBoundsAndResetsFilter() = runTest {
+        addFood(2500, LocalDateTime.of(2026, 10, 5, 8, 0))
+        addFood(800, LocalDateTime.of(2026, 12, 10, 9, 0))
+
+        val vm = newVm()
+        vm.uiState.first { it != null }!!
+
+        // 目标就是当前月：月份不变，筛选重置为全部
+        vm.setFilter(HomeFilter.Pending)
+        vm.uiState.first { it?.filter == HomeFilter.Pending }!!
+        vm.jumpToMonth(YearMonth.of(2026, 12))
+        val sameMonth = vm.uiState.first { it?.filter == HomeFilter.All }!!
+        assertEquals(YearMonth.of(2026, 12), sameMonth.month)
+        assertEquals(HomeFilter.All, sameMonth.filter)
+
+        // 目标早于最早记录月份：收敛到 monthBounds 下限（2026-10），并清空筛选
+        vm.setFilter(HomeFilter.Pending)
+        vm.uiState.first { it?.filter == HomeFilter.Pending }!!
+        vm.jumpToMonth(YearMonth.of(2026, 3))
+        val clampedLow = vm.uiState.first { it?.month == YearMonth.of(2026, 10) }!!
+        assertEquals(HomeFilter.All, clampedLow.filter)
+        assertEquals(1, clampedLow.totalCount)
+        assertEquals(2500, clampedLow.summary.totalCents)
+
+        // 目标晚于当前月：收敛到 monthBounds 上限（当前月），并清空筛选
+        vm.setFilter(HomeFilter.Pending)
+        vm.uiState.first { it?.filter == HomeFilter.Pending }!!
+        vm.jumpToMonth(YearMonth.of(2027, 5))
+        val clampedHigh = vm.uiState.first { it?.month == YearMonth.of(2026, 12) }!!
+        assertEquals(HomeFilter.All, clampedHigh.filter)
+        assertEquals(1, clampedHigh.totalCount)
+        assertEquals(800, clampedHigh.summary.totalCents)
+    }
+
+    @Test
+    fun jumpToMonthThenSetFilterKeepsStatsMonthAndAppliesFilter() = runTest {
+        addFood(2500, LocalDateTime.of(2026, 10, 5, 8, 0))
+        addFood(800, LocalDateTime.of(2026, 12, 10, 9, 0))
+
+        val vm = newVm()
+        vm.uiState.first { it != null }!!
+
+        // 模拟统计页看 2026-10 时点分类图例返回首页：先 jumpToMonth，再 setFilter，最后切回首页
+        vm.jumpToMonth(YearMonth.of(2026, 10))
+        vm.setFilter(HomeFilter.Category(foodId))
+        val state = vm.uiState.first {
+            it?.month == YearMonth.of(2026, 10) && it.filter == HomeFilter.Category(foodId)
+        }!!
+        assertEquals(HomeFilter.Category(foodId), state.filter)
+        assertEquals(2500, state.summary.totalCents)
+        assertEquals(1, state.totalCount)
+        assertEquals(listOf(1L), state.groups.flatMap { it.items }.map { it.expense.id })
+    }
 }

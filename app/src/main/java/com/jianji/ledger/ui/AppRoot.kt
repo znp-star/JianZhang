@@ -103,6 +103,11 @@ fun AppRoot(container: AppContainer) {
             addEditViewModel.startEdit(id)
             showAddEditSheet = true
         }
+        // 进入统计 Tab 时把首页当前所看月份同步给统计页（含首页月份文字、明细“统计 ›”与底部栏入口）。
+        val openStats: () -> Unit = {
+            homeViewModel.uiState.value?.month?.let { statsViewModel.jumpToMonth(it) }
+            tab = MainTab.STATS
+        }
 
         BackHandler(enabled = overlay != null) {
             overlay = null
@@ -116,7 +121,9 @@ fun AppRoot(container: AppContainer) {
                     if (overlay == null) {
                         AppBottomBar(
                             selected = tab,
-                            onSelect = { tab = it },
+                            onSelect = { nextTab ->
+                                if (nextTab == MainTab.STATS) openStats() else tab = nextTab
+                            },
                             onAdd = openAddSheet,
                         )
                     }
@@ -135,7 +142,7 @@ fun AppRoot(container: AppContainer) {
                                 searchEnabled = settings.searchEnabled,
                                 onSearch = { overlay = AppOverlay.Search },
                                 onAdd = openAddSheet,
-                                onOpenStats = { tab = MainTab.STATS },
+                                onOpenStats = openStats,
                                 onEdit = openEditSheet,
                                 onPickPending = { showPendingPicker = true },
                                 onClearFilter = { homeViewModel.setFilter(HomeFilter.All) },
@@ -144,6 +151,8 @@ fun AppRoot(container: AppContainer) {
                             MainTab.STATS -> StatsScreen(
                                 viewModel = statsViewModel,
                                 onSelectFilter = { filter ->
+                                    // 先同步首页到统计页当前月份（会清空筛选），再设置图例对应筛选，保证筛选不被清掉。
+                                    statsViewModel.uiState.value?.month?.let { homeViewModel.jumpToMonth(it) }
                                     homeViewModel.setFilter(filter)
                                     tab = MainTab.HOME
                                 },

@@ -72,6 +72,17 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * 跳到指定月份：受 [monthBounds] 约束（早于最早记录月收敛到下限，晚于当前月收敛到当前月），
+     * 并清空筛选为 [HomeFilter.All]，与 [previousMonth] / [nextMonth] 行为一致。
+     */
+    fun jumpToMonth(month: YearMonth) {
+        val bounds = currentBounds()
+        val target = month.coerceIn(bounds.start, bounds.endInclusive)
+        selectedMonth.value = target
+        filterState.value = HomeFilter.All
+    }
+
     fun setFilter(filter: HomeFilter) {
         filterState.value = filter
     }
