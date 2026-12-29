@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.jianji.ledger.data.CategoryRepository
 import com.jianji.ledger.data.ExpenseRepository
+import com.jianji.ledger.data.PendingNotifier
 import com.jianji.ledger.domain.Category
 import com.jianji.ledger.domain.DateTimeUtils
 import com.jianji.ledger.domain.Expense
@@ -54,33 +55,52 @@ import com.jianji.ledger.ui.add.CategoryPickerGrid
 import com.jianji.ledger.ui.components.colorFromHex
 import com.jianji.ledger.ui.components.toExpenseView
 import java.time.ZoneId
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
  * 待分类弹层的状态持有者：只读取待分类记录与分类列表，分配时只更新该记录的分类，不写任何记忆规则。
+ * [focusId] 对应的记录排在最前并高亮，用于从待分类通知进入时快速定位。
  */
 class PendingPickerViewModel(
     private val expenseRepository: ExpenseRepository,
     categoryRepository: CategoryRepository,
+    private val notifier: PendingNotifier? = null,
+    focusId: Long? = null,
 ) : ViewModel() {
 
-    val pending: StateFlow<List<Expense>> = expenseRepository.observeAll()
-        .map { expenses ->
-            expenses.filter { it.categoryId == null }.sortedByDescending { it.occurredAt }
-        }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private val _focusId = MutableStateFlow(focusId)
+    val focusId: StateFlow<Long?> = _focusId.asStateFlow()
+
+    val pending: StateFlow<List<Expense>> =
+        combine(expenseRepository.observeAll(), _focusId) { expenses, focus ->
+            expenses
+                .filter { it.categoryId == null }
+                .sortedWith(
+                    compareByDescending<Expense> { focus != null && it.id == focus }
+                        .thenByDescending { it.occurredAt },
+                )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val categories: StateFlow<List<Category>> = categoryRepository.observeAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    fun setFocusId(expenseId: Long?) {
+        _focusId.value = expenseId
+    }
+
     fun assign(expenseId: Long, categoryId: Long) {
         viewModelScope.launch {
             // 分类可能在弹层打开期间被删除；失败时保持原状态，不崩溃。
-            runCatching { expenseRepository.assignCategory(expenseId, categoryId) }
+            val result = runCatching { expenseRepository.assignCategory(expenseId, categoryId) }
+            if (result.isSuccess) {
+                runCatching { notifier?.cancelPending(expenseId) }
+            }
         }
     }
 }
@@ -97,6 +117,7 @@ fun PendingPickerSheet(
 ) {
     val pending by viewModel.pending.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val focusId by viewModel.focusId.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colorScheme = MaterialTheme.colorScheme
     val zone = remember { ZoneId.systemDefault() }
@@ -172,6 +193,7 @@ fun PendingPickerSheet(
                             expense = expense,
                             categories = categories,
                             zone = zone,
+                            highlighted = focusId != null && expense.id == focusId,
                             onEdit = { onEdit(expense.id) },
                             onAssign = { categoryId -> viewModel.assign(expense.id, categoryId) },
                         )
@@ -203,6 +225,7 @@ private fun PendingRecordCard(
     expense: Expense,
     categories: List<Category>,
     zone: ZoneId,
+    highlighted: Boolean,
     onEdit: () -> Unit,
     onAssign: (Long) -> Unit,
 ) {
@@ -216,8 +239,18 @@ private fun PendingRecordCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape)
-            .background(colorScheme.surfaceVariant.copy(alpha = 0.45f))
-            .border(1.dp, colorScheme.outlineVariant, cardShape)
+            .background(
+                if (highlighted) {
+                    colorScheme.primaryContainer.copy(alpha = 0.35f)
+                } else {
+                    colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                },
+            )
+            .border(
+                width = if (highlighted) 1.5.dp else 1.dp,
+                color = if (highlighted) colorScheme.primary else colorScheme.outlineVariant,
+                shape = cardShape,
+            )
             .padding(10.dp),
     ) {
         Row(

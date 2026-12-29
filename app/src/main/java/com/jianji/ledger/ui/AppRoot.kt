@@ -6,7 +6,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +25,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jianji.ledger.AppContainer
 import com.jianji.ledger.data.CsvExporter
 import com.jianji.ledger.domain.AppSettings
+import com.jianji.ledger.domain.MoneyFormat
 import com.jianji.ledger.ui.add.AddEditSheet
 import com.jianji.ledger.ui.add.AddEditViewModel
 import com.jianji.ledger.ui.auto.AutoPlaceholderScreen
@@ -43,6 +49,7 @@ import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class MainTab { HOME, AUTO, STATS, SETTINGS }
 
@@ -52,7 +59,11 @@ sealed interface AppOverlay {
 }
 
 @Composable
-fun AppRoot(container: AppContainer) {
+fun AppRoot(
+    container: AppContainer,
+    pendingExpenseId: Long? = null,
+    onPendingConsumed: () -> Unit = {},
+) {
     val settings by container.settingsRepository.settings
         .collectAsStateWithLifecycle(initialValue = AppSettings())
     val homeViewModel: HomeViewModel = viewModel(
@@ -75,6 +86,7 @@ fun AppRoot(container: AppContainer) {
                     settingsRepository = container.settingsRepository,
                     speechRecognizer = container.speechRecognizer,
                     ensureVoiceReady = { container.ensureVoiceReady() },
+                    pendingNotifier = container.pendingNotifier,
                 )
             }
         },
@@ -85,6 +97,7 @@ fun AppRoot(container: AppContainer) {
                 PendingPickerViewModel(
                     expenseRepository = container.expenseRepository,
                     categoryRepository = container.categoryRepository,
+                    notifier = container.pendingNotifier,
                 )
             }
         },
@@ -146,6 +159,39 @@ fun AppRoot(container: AppContainer) {
         var showPendingPicker by remember { mutableStateOf(false) }
         var showCategoryManage by remember { mutableStateOf(false) }
         var showPrivacy by remember { mutableStateOf(false) }
+        val snackbarHostState = remember { SnackbarHostState() }
+        val directSaveOutcome by addEditViewModel.directSaveOutcome.collectAsStateWithLifecycle()
+
+        // 通知点击进入：打开待分类弹层并定位对应记录，消费后清空 Intent 状态。
+        LaunchedEffect(pendingExpenseId) {
+            val focusId = pendingExpenseId ?: return@LaunchedEffect
+            pendingPickerViewModel.setFocusId(focusId)
+            showPendingPicker = true
+            onPendingConsumed()
+        }
+
+        // 语音直接入账成功：关闭记一笔弹层，展示约 5 秒可撤销提示；撤销后删除记录并取消待分类通知。
+        LaunchedEffect(directSaveOutcome) {
+            val outcome = directSaveOutcome ?: return@LaunchedEffect
+            showAddEditSheet = false
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val message = "已记一笔：${outcome.note ?: "未填写备注"} " +
+                "${MoneyFormat.formatYuan(outcome.amountCents)} · " +
+                "${outcome.categoryName ?: "待分类"}"
+            val result = withTimeoutOrNull(UNDO_SNACKBAR_TIMEOUT_MS) {
+                snackbarHostState.showSnackbar(
+                    message = message,
+                    actionLabel = "撤销",
+                    duration = SnackbarDuration.Indefinite,
+                )
+            }
+            if (result == SnackbarResult.ActionPerformed) {
+                addEditViewModel.undoDirectSave()
+            } else if (result == null) {
+                snackbarHostState.currentSnackbarData?.dismiss()
+            }
+            addEditViewModel.consumeDirectSaveOutcome()
+        }
 
         val openAddSheet: () -> Unit = {
             addEditViewModel.startNew()
@@ -169,6 +215,7 @@ fun AppRoot(container: AppContainer) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.background,
+                snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
                     if (overlay == null) {
                         AppBottomBar(
@@ -199,7 +246,10 @@ fun AppRoot(container: AppContainer) {
                                 onAdd = openAddSheet,
                                 onOpenStats = openStats,
                                 onEdit = openEditSheet,
-                                onPickPending = { showPendingPicker = true },
+                                onPickPending = {
+                                    pendingPickerViewModel.setFocusId(null)
+                                    showPendingPicker = true
+                                },
                                 onClearFilter = { homeViewModel.setFilter(HomeFilter.All) },
                             )
                             MainTab.AUTO -> AutoPlaceholderScreen(onAdd = openAddSheet)
@@ -276,4 +326,6 @@ fun AppRoot(container: AppContainer) {
         }
     }
 }
+
+private const val UNDO_SNACKBAR_TIMEOUT_MS = 5_000L
 

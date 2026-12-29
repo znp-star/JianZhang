@@ -1,5 +1,8 @@
 package com.jianji.ledger.ui.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -70,6 +73,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jianji.ledger.data.backup.RestoreResult
 import com.jianji.ledger.domain.AppSettings
@@ -105,6 +109,21 @@ fun SettingsScreen(
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    // 开启“语音直接入账”时申请通知权限；用户拒绝也照常开启设置，只是不发送待分类系统通知。
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { _ -> }
+    val onDirectVoiceSaveChange: (Boolean) -> Unit = { enabled ->
+        viewModel.setDirectVoiceSave(enabled)
+        if (enabled &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            runCatching { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
         }
     }
 
@@ -257,7 +276,7 @@ fun SettingsScreen(
                         onCommonCategoryCountChange = viewModel::setCommonCategoryCount,
                         onSearchEnabledChange = viewModel::setSearchEnabled,
                         onOpenCategoryManage = onOpenCategoryManage,
-                        onDirectVoiceSaveChange = viewModel::setDirectVoiceSave,
+                        onDirectVoiceSaveChange = onDirectVoiceSaveChange,
                     )
                 }
             }

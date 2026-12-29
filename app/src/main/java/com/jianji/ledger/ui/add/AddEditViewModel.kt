@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.jianji.ledger.data.CategoryOpResult
 import com.jianji.ledger.data.CategoryRepository
 import com.jianji.ledger.data.ExpenseRepository
+import com.jianji.ledger.data.NoopPendingNotifier
+import com.jianji.ledger.data.PendingNotifier
 import com.jianji.ledger.data.SettingsRepository
 import com.jianji.ledger.domain.AppSettings
 import com.jianji.ledger.domain.Category
@@ -21,6 +23,8 @@ import com.jianji.ledger.voice.VoiceInputController
 import com.jianji.ledger.voice.VoiceInputState
 import com.jianji.ledger.voice.VoiceParseResult
 import com.jianji.ledger.voice.VoiceParser
+import com.jianji.ledger.voice.VoiceSaveOutcome
+import com.jianji.ledger.voice.VoiceSaveUseCase
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -55,6 +59,7 @@ class AddEditViewModel(
     voiceControllerScope: CoroutineScope? = null,
     voiceRecorderFactory: () -> AudioSource = { AndroidAudioRecorder() },
     voiceEndpointFactory: () -> EnergyVadGate = { EnergyVadGate() },
+    pendingNotifier: PendingNotifier? = null,
 ) : ViewModel() {
 
     private val _draft = MutableStateFlow<ExpenseDraft?>(null)
@@ -74,6 +79,18 @@ class AddEditViewModel(
 
     /** 语音卡片仅在新记录时可见，编辑记录时隐藏。 */
     val voiceUiVisible: StateFlow<Boolean> = _voiceUiVisible.asStateFlow()
+
+    private val _directSaveOutcome = MutableStateFlow<VoiceSaveOutcome?>(null)
+
+    /** 语音直接入账成功后的结果；非空时由 AppRoot 关闭记一笔弹层、展示撤销 Snackbar。 */
+    val directSaveOutcome: StateFlow<VoiceSaveOutcome?> = _directSaveOutcome.asStateFlow()
+
+    private val voiceSaveUseCase: VoiceSaveUseCase = VoiceSaveUseCase(
+        expenses = expenseRepository,
+        categories = categoryRepository,
+        notifier = pendingNotifier ?: NoopPendingNotifier,
+        zone = zone,
+    )
 
     private val voiceParser: (String) -> VoiceParseResult? = parser
 
@@ -169,8 +186,9 @@ class AddEditViewModel(
     }
 
     /**
-     * 语音识别原文回填：解析失败只提示重试、不改动已填内容；
-     * 成功时回填金额、匹配内置分类、保留已有备注（解析出备注时覆盖），来源记为语音。
+     * 语音识别原文处理：解析失败只提示重试、不改动已填内容。
+     * 解析成功且设置开启“语音直接入账”时立即保存并写入 [directSaveOutcome]，不回填草稿；
+     * 未开启时回填金额、匹配内置分类、保留已有备注（解析出备注时覆盖），来源记为语音。
      */
     fun onVoiceRecognized(rawText: String) {
         val current = _draft.value ?: return
@@ -181,6 +199,13 @@ class AddEditViewModel(
             _voiceError.value = null
             return
         }
+        val directVoiceSave = runCatching {
+            blockingCall { settingsRepository.settings.first().directVoiceSave }
+        }.getOrDefault(false)
+        if (directVoiceSave) {
+            saveDirectly(result)
+            return
+        }
         val categoryId = result.categoryBuiltinKey?.let { key -> resolveCategoryId(key) }
         _draft.value = current.copy(
             amountText = MoneyFormat.formatCents(result.amountCents).replace(",", ""),
@@ -189,6 +214,33 @@ class AddEditViewModel(
             source = ExpenseSource.VOICE,
         )
         clearErrors()
+    }
+
+    private fun saveDirectly(result: VoiceParseResult) {
+        try {
+            val outcome = blockingCall { voiceSaveUseCase.saveDirect(result, Instant.now()) }
+            clearErrors()
+            _directSaveOutcome.value = outcome
+        } catch (e: Exception) {
+            _errorMessage.value = SAVE_FAILED_MESSAGE
+            _voiceError.value = null
+        }
+    }
+
+    /** AppRoot 处理完 Snackbar 后清空直接入账结果。 */
+    fun consumeDirectSaveOutcome() {
+        _directSaveOutcome.value = null
+    }
+
+    /** 撤销最近一次语音直接入账：删除记录，若为待分类同时取消通知。失败时保留 outcome 并提示错误。 */
+    fun undoDirectSave() {
+        val outcome = _directSaveOutcome.value ?: return
+        try {
+            blockingCall { voiceSaveUseCase.undo(outcome) }
+            _directSaveOutcome.value = null
+        } catch (e: Exception) {
+            _errorMessage.value = SAVE_FAILED_MESSAGE
+        }
     }
 
     /** 停止并取消正在进行的语音输入（弹层关闭或离开组合时调用）。 */

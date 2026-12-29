@@ -3,6 +3,9 @@ package com.jianji.ledger
 import android.content.Context
 import com.jianji.ledger.data.CategoryRepository
 import com.jianji.ledger.data.ExpenseRepository
+import com.jianji.ledger.data.NoopPendingNotifier
+import com.jianji.ledger.data.PendingNotificationManager
+import com.jianji.ledger.data.PendingNotifier
 import com.jianji.ledger.data.SettingsRepository
 import com.jianji.ledger.data.backup.BackupService
 import com.jianji.ledger.data.backup.BackupValidator
@@ -16,6 +19,7 @@ class AppContainer internal constructor(
     val database: AppDatabase,
     val settingsRepository: SettingsRepository,
     val speechRecognizer: SpeechRecognizer = NoopSpeechRecognizer,
+    val pendingNotifier: PendingNotifier = NoopPendingNotifier,
 ) {
     val categoryRepository: CategoryRepository = CategoryRepository(database)
     val expenseRepository: ExpenseRepository = ExpenseRepository(database)
@@ -35,5 +39,6 @@ class AppContainer internal constructor(
         settingsRepository = SettingsRepository.create(context.applicationContext),
         // 构造轻量，模型加载由 OfflineVoiceEngine.ensureLoaded() 在首次语音输入时触发。
         speechRecognizer = OfflineVoiceEngine(context.applicationContext ?: context),
+        pendingNotifier = PendingNotificationManager(context.applicationContext ?: context),
     )
 }
