@@ -25,10 +25,13 @@ import com.jianji.ledger.ui.add.AddEditSheet
 import com.jianji.ledger.ui.add.AddEditViewModel
 import com.jianji.ledger.ui.auto.AutoPlaceholderScreen
 import com.jianji.ledger.ui.components.HomeFilter
+import com.jianji.ledger.ui.dateview.DateViewScreen
 import com.jianji.ledger.ui.home.HomeScreen
 import com.jianji.ledger.ui.home.HomeViewModel
 import com.jianji.ledger.ui.pending.PendingPickerSheet
 import com.jianji.ledger.ui.pending.PendingPickerViewModel
+import com.jianji.ledger.ui.stats.StatsScreen
+import com.jianji.ledger.ui.stats.StatsViewModel
 import com.jianji.ledger.ui.theme.JianZhangTheme
 import java.time.YearMonth
 
@@ -69,6 +72,16 @@ fun AppRoot(container: AppContainer) {
         factory = viewModelFactory {
             initializer {
                 PendingPickerViewModel(
+                    expenseRepository = container.expenseRepository,
+                    categoryRepository = container.categoryRepository,
+                )
+            }
+        },
+    )
+    val statsViewModel: StatsViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                StatsViewModel(
                     expenseRepository = container.expenseRepository,
                     categoryRepository = container.categoryRepository,
                 )
@@ -128,17 +141,27 @@ fun AppRoot(container: AppContainer) {
                                 onClearFilter = { homeViewModel.setFilter(HomeFilter.All) },
                             )
                             MainTab.AUTO -> AutoPlaceholderScreen(onAdd = openAddSheet)
-                            MainTab.STATS -> TabPlaceholder("统计")
+                            MainTab.STATS -> StatsScreen(
+                                viewModel = statsViewModel,
+                                onSelectFilter = { filter ->
+                                    homeViewModel.setFilter(filter)
+                                    tab = MainTab.HOME
+                                },
+                                onOpenDateView = { month -> overlay = AppOverlay.DateView(month) },
+                                onEdit = openEditSheet,
+                            )
                             MainTab.SETTINGS -> TabPlaceholder("设置")
                         }
                     } else {
-                        OverlayPlaceholder(
-                            label = when (currentOverlay) {
-                                AppOverlay.Search -> "搜索"
-                                is AppOverlay.DateView ->
-                                    "${currentOverlay.month.year}年${currentOverlay.month.monthValue}月"
-                            },
-                        )
+                        when (currentOverlay) {
+                            AppOverlay.Search -> OverlayPlaceholder(label = "搜索")
+                            is AppOverlay.DateView -> DateViewScreen(
+                                month = currentOverlay.month,
+                                viewModel = statsViewModel,
+                                onClose = { overlay = null },
+                                onEdit = openEditSheet,
+                            )
+                        }
                     }
                 }
             }
