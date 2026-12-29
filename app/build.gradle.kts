@@ -35,6 +35,11 @@ android {
         compose = true
     }
 
+    androidResources {
+        // 模型（onnx）与词表（txt）以未压缩方式打包，便于运行时按长度校验与直接 mmap 读取。
+        noCompress += listOf("onnx", "txt")
+    }
+
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -65,6 +70,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    // 离线语音识别运行时（Apache-2.0，官方 AAR，版本与校验值见 docs/voice-assets.md）
+    implementation(files("libs/sherpa-onnx.aar"))
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
