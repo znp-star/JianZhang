@@ -6,36 +6,43 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jianji.ledger.AppContainer
+import com.jianji.ledger.data.CsvExporter
 import com.jianji.ledger.domain.AppSettings
 import com.jianji.ledger.ui.add.AddEditSheet
 import com.jianji.ledger.ui.add.AddEditViewModel
 import com.jianji.ledger.ui.auto.AutoPlaceholderScreen
+import com.jianji.ledger.ui.category.CategoryManageSheet
+import com.jianji.ledger.ui.category.CategoryManageViewModel
 import com.jianji.ledger.ui.components.HomeFilter
 import com.jianji.ledger.ui.dateview.DateViewScreen
 import com.jianji.ledger.ui.home.HomeScreen
 import com.jianji.ledger.ui.home.HomeViewModel
 import com.jianji.ledger.ui.pending.PendingPickerSheet
 import com.jianji.ledger.ui.pending.PendingPickerViewModel
+import com.jianji.ledger.ui.privacy.PrivacySheet
 import com.jianji.ledger.ui.search.SearchScreen
 import com.jianji.ledger.ui.search.SearchViewModel
+import com.jianji.ledger.ui.settings.SettingsScreen
+import com.jianji.ledger.ui.settings.SettingsViewModel
 import com.jianji.ledger.ui.stats.StatsScreen
 import com.jianji.ledger.ui.stats.StatsViewModel
 import com.jianji.ledger.ui.theme.JianZhangTheme
 import java.time.YearMonth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 enum class MainTab { HOME, AUTO, STATS, SETTINGS }
 
@@ -100,12 +107,43 @@ fun AppRoot(container: AppContainer) {
             }
         },
     )
+    val settingsViewModel: SettingsViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                SettingsViewModel(
+                    settingsRepository = container.settingsRepository,
+                    categoryRepository = container.categoryRepository,
+                    backupService = container.backupService,
+                    csvExporter = {
+                        withContext(Dispatchers.IO) {
+                            CsvExporter.export(
+                                expenses = container.expenseRepository.observeAll().first(),
+                                categories = container.categoryRepository.observeAll().first(),
+                            )
+                        }
+                    },
+                )
+            }
+        },
+    )
+    val categoryManageViewModel: CategoryManageViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                CategoryManageViewModel(
+                    categoryRepository = container.categoryRepository,
+                    expenseRepository = container.expenseRepository,
+                )
+            }
+        },
+    )
 
     JianZhangTheme(settings) {
         var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
         var overlay by remember { mutableStateOf<AppOverlay?>(null) }
         var showAddEditSheet by remember { mutableStateOf(false) }
         var showPendingPicker by remember { mutableStateOf(false) }
+        var showCategoryManage by remember { mutableStateOf(false) }
+        var showPrivacy by remember { mutableStateOf(false) }
 
         val openAddSheet: () -> Unit = {
             addEditViewModel.startNew()
@@ -174,7 +212,12 @@ fun AppRoot(container: AppContainer) {
                                 onOpenDateView = { month -> overlay = AppOverlay.DateView(month) },
                                 onEdit = openEditSheet,
                             )
-                            MainTab.SETTINGS -> TabPlaceholder("设置")
+                            MainTab.SETTINGS -> SettingsScreen(
+                                viewModel = settingsViewModel,
+                                appVersionName = "1.0.0",
+                                onOpenCategoryManage = { showCategoryManage = true },
+                                onOpenPrivacy = { showPrivacy = true },
+                            )
                         }
                     } else {
                         when (currentOverlay) {
@@ -216,21 +259,19 @@ fun AppRoot(container: AppContainer) {
                     },
                 )
             }
-        }
-    }
-}
 
-@Composable
-private fun TabPlaceholder(label: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+            if (showCategoryManage) {
+                CategoryManageSheet(
+                    viewModel = categoryManageViewModel,
+                    commonCategoryCount = settings.commonCategoryCount,
+                    onDismiss = { showCategoryManage = false },
+                )
+            }
+
+            if (showPrivacy) {
+                PrivacySheet(onDismiss = { showPrivacy = false })
+            }
+        }
     }
 }
 
