@@ -73,6 +73,8 @@ fun AppRoot(container: AppContainer) {
                     expenseRepository = container.expenseRepository,
                     categoryRepository = container.categoryRepository,
                     settingsRepository = container.settingsRepository,
+                    speechRecognizer = container.speechRecognizer,
+                    ensureVoiceReady = { container.ensureVoiceReady() },
                 )
             }
         },

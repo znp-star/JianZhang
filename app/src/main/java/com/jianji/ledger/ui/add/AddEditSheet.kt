@@ -1,6 +1,10 @@
 package com.jianji.ledger.ui.add
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,6 +61,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,11 +84,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jianji.ledger.domain.Category
 import com.jianji.ledger.domain.DateTimeUtils
 import com.jianji.ledger.domain.TxnType
 import com.jianji.ledger.ui.components.colorFromHex
+import com.jianji.ledger.ui.voice.VoiceInputCard
 import java.time.format.DateTimeFormatter
 
 private val DATE_LABEL_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy/MM/dd")
@@ -100,13 +107,37 @@ fun AddEditSheet(
     onSaved: () -> Unit,
 ) {
     val draftState by viewModel.draft.collectAsStateWithLifecycle()
+    val voiceState by viewModel.voiceState.collectAsStateWithLifecycle()
+    val voiceError by viewModel.voiceError.collectAsStateWithLifecycle()
+    val voiceUiVisible by viewModel.voiceUiVisible.collectAsStateWithLifecycle()
+    val viewModelErrorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // 离开组合（弹层关闭/切页）时立即停止录音并释放 AudioRecord。
+    DisposableEffect(Unit) {
+        onDispose { viewModel.cancelVoice() }
+    }
+    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) viewModel.onMicTap() else viewModel.onVoicePermissionDenied()
+    }
+    val onVoiceMicClick: () -> Unit = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.onMicTap()
+        } else {
+            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     val draft = draftState ?: return
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val commonNotes by viewModel.commonNotes.collectAsStateWithLifecycle()
     val commonCategoryCount by viewModel.commonCategoryCount.collectAsStateWithLifecycle()
 
     val colorScheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val isEditing = draft.editingId != null
@@ -454,6 +485,16 @@ fun AddEditSheet(
                 )
             }
 
+            // 语音输入卡片：仅新记录显示，编辑记录时隐藏
+            if (!isEditing && voiceUiVisible) {
+                Spacer(Modifier.height(10.dp))
+                VoiceInputCard(
+                    state = voiceState,
+                    onMicTap = onVoiceMicClick,
+                    errorText = voiceError,
+                )
+            }
+
             // 编辑时的来源 / 类型标签
             if (isEditing) {
                 Spacer(Modifier.height(10.dp))
@@ -463,11 +504,12 @@ fun AddEditSheet(
                 }
             }
 
-            // 错误提示
-            if (errorMessage != null) {
+            // 错误提示（语音错误已在卡片内展示同一文案时不重复显示）
+            val displayedError = errorMessage ?: viewModelErrorMessage?.takeIf { it != voiceError }
+            if (displayedError != null) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = errorMessage!!,
+                    text = displayedError,
                     color = colorScheme.error,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,

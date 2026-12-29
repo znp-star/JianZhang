@@ -11,15 +11,27 @@ import com.jianji.ledger.domain.Category
 import com.jianji.ledger.domain.DateTimeUtils
 import com.jianji.ledger.domain.Expense
 import com.jianji.ledger.domain.ExpenseSource
+import com.jianji.ledger.domain.MoneyFormat
+import com.jianji.ledger.voice.AndroidAudioRecorder
+import com.jianji.ledger.voice.AudioSource
+import com.jianji.ledger.voice.EnergyVadGate
+import com.jianji.ledger.voice.NoopSpeechRecognizer
+import com.jianji.ledger.voice.SpeechRecognizer
+import com.jianji.ledger.voice.VoiceInputController
+import com.jianji.ledger.voice.VoiceInputState
+import com.jianji.ledger.voice.VoiceParseResult
+import com.jianji.ledger.voice.VoiceParser
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -37,10 +49,46 @@ class AddEditViewModel(
     private val categoryRepository: CategoryRepository,
     private val settingsRepository: SettingsRepository,
     private val zone: ZoneId = ZoneId.systemDefault(),
+    speechRecognizer: SpeechRecognizer = NoopSpeechRecognizer,
+    ensureVoiceReady: suspend () -> Boolean = { true },
+    parser: (String) -> VoiceParseResult? = { VoiceParser.parse(it) },
+    voiceControllerScope: CoroutineScope? = null,
+    voiceRecorderFactory: () -> AudioSource = { AndroidAudioRecorder() },
+    voiceEndpointFactory: () -> EnergyVadGate = { EnergyVadGate() },
 ) : ViewModel() {
 
     private val _draft = MutableStateFlow<ExpenseDraft?>(null)
     val draft: StateFlow<ExpenseDraft?> = _draft.asStateFlow()
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+
+    /** 记一笔表单的可见错误（语音解析失败、权限拒绝等），由弹层统一展示。 */
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    private val _voiceError = MutableStateFlow<String?>(null)
+
+    /** 语音输入卡片内展示的错误文案。 */
+    val voiceError: StateFlow<String?> = _voiceError.asStateFlow()
+
+    private val _voiceUiVisible = MutableStateFlow(false)
+
+    /** 语音卡片仅在新记录时可见，编辑记录时隐藏。 */
+    val voiceUiVisible: StateFlow<Boolean> = _voiceUiVisible.asStateFlow()
+
+    private val voiceParser: (String) -> VoiceParseResult? = parser
+
+    private val voiceController = VoiceInputController(
+        recognizer = speechRecognizer,
+        recorderFactory = voiceRecorderFactory,
+        endpointFactory = voiceEndpointFactory,
+        scope = voiceControllerScope ?: viewModelScope,
+        ensureReady = ensureVoiceReady,
+    ).apply {
+        onParsed = { rawText -> onVoiceRecognized(rawText) }
+        onError = { message -> onVoiceFailure(message) }
+    }
+
+    val voiceState: StateFlow<VoiceInputState> = voiceController.state
 
     val categories: StateFlow<List<Category>> = categoryRepository.observeAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -59,7 +107,10 @@ class AddEditViewModel(
 
     fun startNew(now: Instant = Instant.now()) {
         loadJob?.cancel()
+        voiceController.cancel()
         originalExpense = null
+        clearErrors()
+        _voiceUiVisible.value = true
         _draft.value = ExpenseDraft(
             date = DateTimeUtils.localDateOf(now.toEpochMilli(), zone),
             source = ExpenseSource.MANUAL,
@@ -69,7 +120,10 @@ class AddEditViewModel(
     /** 仅手动 / 语音记录可编辑；加载失败或来源不支持时 draft 保持为 null。 */
     fun startEdit(id: Long) {
         loadJob?.cancel()
+        voiceController.cancel()
         originalExpense = null
+        clearErrors()
+        _voiceUiVisible.value = false
         _draft.value = null
         loadJob = viewModelScope.launch {
             val expense = runCatching { expenseRepository.getById(id) }.getOrNull() ?: return@launch
@@ -80,25 +134,95 @@ class AddEditViewModel(
     }
 
     fun onAmountChange(value: String) {
+        clearErrors()
         updateDraft { it.copy(amountText = sanitizeAmountInput(value)) }
     }
 
     fun onCategorySelect(categoryId: Long) {
+        clearErrors()
         updateDraft { it.copy(categoryId = categoryId) }
     }
 
     fun onNoteChange(value: String) {
+        clearErrors()
         updateDraft { it.copy(note = value) }
     }
 
     fun onDateSelect(date: LocalDate) {
+        clearErrors()
         updateDraft { it.copy(date = date) }
+    }
+
+    /** 点按语音卡片麦克风：仅新记录且表单存在时触发；每次新会话前清空旧的语音错误。 */
+    fun onMicTap() {
+        val current = _draft.value ?: return
+        if (current.editingId != null || !_voiceUiVisible.value) return
+        clearErrors()
+        voiceController.onMicTap()
+    }
+
+    /** 用户拒绝麦克风权限时由弹层回调。 */
+    fun onVoicePermissionDenied() {
+        val message = VOICE_PERMISSION_MESSAGE
+        _errorMessage.value = message
+        _voiceError.value = message
+    }
+
+    /**
+     * 语音识别原文回填：解析失败只提示重试、不改动已填内容；
+     * 成功时回填金额、匹配内置分类、保留已有备注（解析出备注时覆盖），来源记为语音。
+     */
+    fun onVoiceRecognized(rawText: String) {
+        val current = _draft.value ?: return
+        if (current.editingId != null) return
+        val result = runCatching { voiceParser(rawText) }.getOrNull()
+        if (result == null) {
+            _errorMessage.value = PARSE_FAILED_MESSAGE
+            _voiceError.value = null
+            return
+        }
+        val categoryId = result.categoryBuiltinKey?.let { key -> resolveCategoryId(key) }
+        _draft.value = current.copy(
+            amountText = MoneyFormat.formatCents(result.amountCents).replace(",", ""),
+            categoryId = categoryId,
+            note = result.note ?: current.note,
+            source = ExpenseSource.VOICE,
+        )
+        clearErrors()
+    }
+
+    /** 停止并取消正在进行的语音输入（弹层关闭或离开组合时调用）。 */
+    fun cancelVoice() {
+        voiceController.cancel()
+    }
+
+    private fun onVoiceFailure(message: String) {
+        _errorMessage.value = message
+        _voiceError.value = message
+    }
+
+    private fun clearErrors() {
+        _errorMessage.value = null
+        _voiceError.value = null
+    }
+
+    private fun resolveCategoryId(builtinKey: String): Long? {
+        categories.value.firstOrNull { it.builtinKey == builtinKey }?.let { return it.id }
+        val loaded = runCatching {
+            blockingCall { categoryRepository.observeAll().first() }
+        }.getOrNull() ?: return null
+        return loaded.firstOrNull { it.builtinKey == builtinKey }?.id
+    }
+
+    override fun onCleared() {
+        voiceController.release()
+        super.onCleared()
     }
 
     /**
      * 校验并保存当前草稿。返回 null 表示成功；否则返回用户可见的错误文案。
-     * 新增记录调用 [ExpenseRepository.addManual]（M1 只产生手动记录），编辑记录调用 [ExpenseRepository.update]；
-     * 备注非空时记入常用备注。
+     * 新增记录：来源为语音时调用 [ExpenseRepository.addVoice]，否则调用 [ExpenseRepository.addManual]；
+     * 编辑记录调用 [ExpenseRepository.update]（来源保持不变）；备注非空时记入常用备注。
      */
     fun save(now: Instant = Instant.now()): String? {
         val current = _draft.value ?: return "请先填写记录"
@@ -116,6 +240,13 @@ class AddEditViewModel(
                 if (editingId != null) {
                     expenseRepository.update(
                         id = editingId,
+                        amountCents = input.amountCents,
+                        categoryId = input.categoryId,
+                        occurredAt = input.occurredAt,
+                        note = input.note,
+                    )
+                } else if (draft.source == ExpenseSource.VOICE) {
+                    expenseRepository.addVoice(
                         amountCents = input.amountCents,
                         categoryId = input.categoryId,
                         occurredAt = input.occurredAt,
@@ -187,5 +318,7 @@ class AddEditViewModel(
     private companion object {
         const val SAVE_FAILED_MESSAGE = "保存失败，请重试"
         const val CREATE_FAILED_MESSAGE = "新建分类失败，请重试"
+        const val PARSE_FAILED_MESSAGE = "没拆出金额，请再说一次"
+        const val VOICE_PERMISSION_MESSAGE = "需要麦克风权限才能语音记账"
     }
 }

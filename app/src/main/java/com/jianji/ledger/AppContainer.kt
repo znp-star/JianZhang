@@ -26,6 +26,10 @@ class AppContainer internal constructor(
         validator = BackupValidator(),
     )
 
+    /** 首次语音输入前加载离线模型；非 OfflineVoiceEngine（如测试 Noop）直接视为就绪。 */
+    suspend fun ensureVoiceReady(): Boolean =
+        (speechRecognizer as? OfflineVoiceEngine)?.ensureLoaded() ?: true
+
     constructor(context: Context) : this(
         database = AppDatabase.create(context.applicationContext),
         settingsRepository = SettingsRepository.create(context.applicationContext),
