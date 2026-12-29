@@ -1,3 +1,5 @@
+import java.util.Properties
+import org.gradle.api.GradleException
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -6,6 +8,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
+
+// 发布签名配置位于仓库根目录（已被 .gitignore 忽略）。debug 构建与单元测试不依赖该文件。
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.isFile) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+val releaseSigningKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val missingReleaseSigningKeys = releaseSigningKeys.filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+val hasReleaseSigning = missingReleaseSigningKeys.isEmpty()
 
 android {
     namespace = "com.jianji.ledger"
@@ -25,8 +38,21 @@ android {
         )
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // 未配置签名时保持为空，由 validateReleaseSigning 在 release 构建前明确失败，不静默回退 debug 签名。
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
         }
     }
@@ -51,6 +77,28 @@ android {
             isIncludeAndroidResources = true
         }
     }
+}
+
+// 仅在 release 构建链路执行签名校验；缺少 keystore.properties 时明确失败，且不影响 debug 构建与单元测试。
+val validateReleaseSigning by tasks.registering {
+    group = "verification"
+    description = "校验发布签名配置 keystore.properties 是否齐全"
+    doLast {
+        if (!keystorePropertiesFile.isFile) {
+            throw GradleException("缺少发布签名配置 keystore.properties（应位于仓库根目录，包含 storeFile/storePassword/keyAlias/keyPassword）")
+        }
+        if (!hasReleaseSigning) {
+            throw GradleException("缺少发布签名配置 keystore.properties：缺少字段 ${missingReleaseSigningKeys.joinToString()}")
+        }
+        val storeFile = file(keystoreProperties.getProperty("storeFile"))
+        if (!storeFile.isFile) {
+            throw GradleException("缺少发布签名配置 keystore.properties：storeFile 指向的 keystore 不存在（$storeFile）")
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(validateReleaseSigning)
 }
 
 kotlin {
