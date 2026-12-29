@@ -21,10 +21,14 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jianji.ledger.AppContainer
 import com.jianji.ledger.domain.AppSettings
+import com.jianji.ledger.ui.add.AddEditSheet
+import com.jianji.ledger.ui.add.AddEditViewModel
 import com.jianji.ledger.ui.auto.AutoPlaceholderScreen
 import com.jianji.ledger.ui.components.HomeFilter
 import com.jianji.ledger.ui.home.HomeScreen
 import com.jianji.ledger.ui.home.HomeViewModel
+import com.jianji.ledger.ui.pending.PendingPickerSheet
+import com.jianji.ledger.ui.pending.PendingPickerViewModel
 import com.jianji.ledger.ui.theme.JianZhangTheme
 import java.time.YearMonth
 
@@ -50,63 +54,112 @@ fun AppRoot(container: AppContainer) {
             }
         },
     )
+    val addEditViewModel: AddEditViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                AddEditViewModel(
+                    expenseRepository = container.expenseRepository,
+                    categoryRepository = container.categoryRepository,
+                    settingsRepository = container.settingsRepository,
+                )
+            }
+        },
+    )
+    val pendingPickerViewModel: PendingPickerViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                PendingPickerViewModel(
+                    expenseRepository = container.expenseRepository,
+                    categoryRepository = container.categoryRepository,
+                )
+            }
+        },
+    )
 
     JianZhangTheme(settings) {
         var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
         var overlay by remember { mutableStateOf<AppOverlay?>(null) }
+        var showAddEditSheet by remember { mutableStateOf(false) }
+        var showPendingPicker by remember { mutableStateOf(false) }
 
-        // Task 8 接入记一笔弹层，目前为空实现。
-        val openAddSheet: () -> Unit = { }
+        val openAddSheet: () -> Unit = {
+            addEditViewModel.startNew()
+            showAddEditSheet = true
+        }
+        val openEditSheet: (Long) -> Unit = { id ->
+            addEditViewModel.startEdit(id)
+            showAddEditSheet = true
+        }
 
         BackHandler(enabled = overlay != null) {
             overlay = null
         }
 
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                if (overlay == null) {
-                    AppBottomBar(
-                        selected = tab,
-                        onSelect = { tab = it },
-                        onAdd = openAddSheet,
-                    )
-                }
-            },
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            ) {
-                val currentOverlay = overlay
-                if (currentOverlay == null) {
-                    when (tab) {
-                        MainTab.HOME -> HomeScreen(
-                            viewModel = homeViewModel,
-                            searchEnabled = settings.searchEnabled,
-                            onSearch = { overlay = AppOverlay.Search },
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = MaterialTheme.colorScheme.background,
+                bottomBar = {
+                    if (overlay == null) {
+                        AppBottomBar(
+                            selected = tab,
+                            onSelect = { tab = it },
                             onAdd = openAddSheet,
-                            onOpenStats = { tab = MainTab.STATS },
-                            // Task 8 接入编辑记录弹层与待分类选择弹层，目前为空实现。
-                            onEdit = { },
-                            onPickPending = { },
-                            onClearFilter = { homeViewModel.setFilter(HomeFilter.All) },
                         )
-                        MainTab.AUTO -> AutoPlaceholderScreen(onAdd = openAddSheet)
-                        MainTab.STATS -> TabPlaceholder("统计")
-                        MainTab.SETTINGS -> TabPlaceholder("设置")
                     }
-                } else {
-                    OverlayPlaceholder(
-                        label = when (currentOverlay) {
-                            AppOverlay.Search -> "搜索"
-                            is AppOverlay.DateView ->
-                                "${currentOverlay.month.year}年${currentOverlay.month.monthValue}月"
-                        },
-                    )
+                },
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                ) {
+                    val currentOverlay = overlay
+                    if (currentOverlay == null) {
+                        when (tab) {
+                            MainTab.HOME -> HomeScreen(
+                                viewModel = homeViewModel,
+                                searchEnabled = settings.searchEnabled,
+                                onSearch = { overlay = AppOverlay.Search },
+                                onAdd = openAddSheet,
+                                onOpenStats = { tab = MainTab.STATS },
+                                onEdit = openEditSheet,
+                                onPickPending = { showPendingPicker = true },
+                                onClearFilter = { homeViewModel.setFilter(HomeFilter.All) },
+                            )
+                            MainTab.AUTO -> AutoPlaceholderScreen(onAdd = openAddSheet)
+                            MainTab.STATS -> TabPlaceholder("统计")
+                            MainTab.SETTINGS -> TabPlaceholder("设置")
+                        }
+                    } else {
+                        OverlayPlaceholder(
+                            label = when (currentOverlay) {
+                                AppOverlay.Search -> "搜索"
+                                is AppOverlay.DateView ->
+                                    "${currentOverlay.month.year}年${currentOverlay.month.monthValue}月"
+                            },
+                        )
+                    }
                 }
+            }
+
+            if (showAddEditSheet) {
+                AddEditSheet(
+                    viewModel = addEditViewModel,
+                    onDismiss = { showAddEditSheet = false },
+                    onSaved = { showAddEditSheet = false },
+                )
+            }
+
+            if (showPendingPicker) {
+                PendingPickerSheet(
+                    viewModel = pendingPickerViewModel,
+                    onDismiss = { showPendingPicker = false },
+                    onEdit = { id ->
+                        showPendingPicker = false
+                        openEditSheet(id)
+                    },
+                )
             }
         }
     }
