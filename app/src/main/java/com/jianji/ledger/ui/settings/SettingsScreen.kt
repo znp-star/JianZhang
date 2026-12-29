@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Search
@@ -70,7 +69,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -87,12 +85,13 @@ import kotlinx.coroutines.withContext
 
 /**
  * 设置页：外观（明暗模式与四套预设主题）、记账偏好、分类管理入口、
- * CSV/JSON 导出与恢复（SAF + 恢复前确认）、隐私说明入口与版本信息。
- * M1 阶段不显示自动记账/记忆管理行，也不提供联网检查更新控件。
+ * CSV/JSON 导出与恢复（SAF + 恢复前确认）、隐私说明入口与“关于与更新”。
+ * 不显示自动记账/记忆管理行；更新相关的联网操作仅在用户手动检查或开启自动检查时触发。
  */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    updateViewModel: UpdateViewModel,
     appVersionName: String = "1.0.0",
     onOpenCategoryManage: () -> Unit,
     onOpenPrivacy: () -> Unit,
@@ -297,19 +296,11 @@ fun SettingsScreen(
                 PrivacyCard(onOpenPrivacy = onOpenPrivacy)
             }
             item(key = "about") {
-                SettingsGroup("关于与更新") {
-                    AboutCard(appVersionName = appVersionName)
-                }
-            }
-            item(key = "version") {
-                Text(
-                    text = "简账 v$appVersionName · 数据仅存本机",
-                    color = colorScheme.onSurfaceVariant,
-                    fontSize = 10.5.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp, bottom = 2.dp),
+                UpdateSection(
+                    autoCheckUpdate = settings.autoCheckUpdate,
+                    currentVersion = appVersionName,
+                    onAutoCheckUpdateChange = { viewModel.setAutoCheckUpdate(it) },
+                    onCheckForUpdate = { updateViewModel.checkForUpdate() },
                 )
             }
         }
@@ -1003,37 +994,6 @@ private fun PrivacyCard(onOpenPrivacy: () -> Unit) {
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(role = Role.Button, onClick = onOpenPrivacy)
                         .padding(top = 9.dp, bottom = 6.dp, end = 6.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AboutCard(appVersionName: String) {
-    val colorScheme = MaterialTheme.colorScheme
-    SettingsCard {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            RowIcon(Icons.Outlined.Info, highlighted = false)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "当前版本 v$appVersionName · 本地账本",
-                    color = colorScheme.onSurface,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    text = "账本、分类与设置仅保存在这台手机",
-                    color = colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
                 )
             }
         }

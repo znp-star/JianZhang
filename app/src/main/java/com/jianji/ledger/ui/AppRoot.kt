@@ -1,28 +1,44 @@
 package com.jianji.ledger.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jianji.ledger.AppContainer
+import com.jianji.ledger.BuildConfig
 import com.jianji.ledger.data.CsvExporter
 import com.jianji.ledger.domain.AppSettings
 import com.jianji.ledger.domain.MoneyFormat
@@ -42,12 +58,17 @@ import com.jianji.ledger.ui.search.SearchScreen
 import com.jianji.ledger.ui.search.SearchViewModel
 import com.jianji.ledger.ui.settings.SettingsScreen
 import com.jianji.ledger.ui.settings.SettingsViewModel
+import com.jianji.ledger.ui.settings.UpdateUiState
+import com.jianji.ledger.ui.settings.UpdateViewModel
+import com.jianji.ledger.ui.settings.formatSize
 import com.jianji.ledger.ui.stats.StatsScreen
 import com.jianji.ledger.ui.stats.StatsViewModel
 import com.jianji.ledger.ui.theme.JianZhangTheme
+import com.jianji.ledger.update.UpdateInfo
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -151,6 +172,30 @@ fun AppRoot(
             }
         },
     )
+    val appVersionName = BuildConfig.VERSION_NAME
+    val updateViewModel: UpdateViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                UpdateViewModel(
+                    checker = container.updateChecker,
+                    downloader = container.apkDownloader,
+                    verifier = container.apkVerifier,
+                    installer = container.apkInstaller,
+                    cacheDir = container.updateCacheDir,
+                    appVersionName = appVersionName,
+                )
+            }
+        },
+    )
+
+    // 启动自动检查：直接读取仓库真实存储值，仅在首次进入时触发一次；关闭时不发起任何请求。
+    var startupCheckDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (startupCheckDone) return@LaunchedEffect
+        val storedSettings = container.settingsRepository.settings.first()
+        startupCheckDone = true
+        updateViewModel.checkOnStartupIfEnabled(storedSettings.autoCheckUpdate)
+    }
 
     JianZhangTheme(settings) {
         var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
@@ -160,7 +205,9 @@ fun AppRoot(
         var showCategoryManage by remember { mutableStateOf(false) }
         var showPrivacy by remember { mutableStateOf(false) }
         val snackbarHostState = remember { SnackbarHostState() }
+        val appScope = rememberCoroutineScope()
         val directSaveOutcome by addEditViewModel.directSaveOutcome.collectAsStateWithLifecycle()
+        val updateState by updateViewModel.state.collectAsStateWithLifecycle()
 
         // 通知点击进入：打开待分类弹层并定位对应记录，消费后清空 Intent 状态。
         LaunchedEffect(pendingExpenseId) {
@@ -191,6 +238,16 @@ fun AppRoot(
                 snackbarHostState.currentSnackbarData?.dismiss()
             }
             addEditViewModel.consumeDirectSaveOutcome()
+        }
+
+        // 手动检查确认已是最新版本：用应用级 Snackbar 提示并立即复位状态，避免弹层滞留。
+        LaunchedEffect(updateState) {
+            if (updateState is UpdateUiState.UpToDate) {
+                updateViewModel.dismissDialog()
+                appScope.launch {
+                    snackbarHostState.showSnackbar("已是最新版本")
+                }
+            }
         }
 
         val openAddSheet: () -> Unit = {
@@ -266,7 +323,8 @@ fun AppRoot(
                             )
                             MainTab.SETTINGS -> SettingsScreen(
                                 viewModel = settingsViewModel,
-                                appVersionName = "1.0.0",
+                                updateViewModel = updateViewModel,
+                                appVersionName = appVersionName,
                                 onOpenCategoryManage = { showCategoryManage = true },
                                 onOpenPrivacy = { showPrivacy = true },
                             )
@@ -324,8 +382,311 @@ fun AppRoot(
                 PrivacySheet(onDismiss = { showPrivacy = false })
             }
         }
+
+        // 更新弹窗位于应用顶层，任意 Tab/弹层上都会显示。
+        UpdateDialogs(state = updateState, viewModel = updateViewModel)
     }
 }
 
 private const val UNDO_SNACKBAR_TIMEOUT_MS = 5_000L
+
+@Composable
+private fun UpdateDialogs(
+    state: UpdateUiState,
+    viewModel: UpdateViewModel,
+) {
+    when (state) {
+        UpdateUiState.Idle,
+        UpdateUiState.Checking,
+        UpdateUiState.UpToDate,
+        -> Unit
+        is UpdateUiState.Available -> AvailableUpdateDialog(
+            info = state.info,
+            onDismiss = viewModel::dismissDialog,
+            onUpdate = viewModel::startDownload,
+        )
+        is UpdateUiState.Downloading -> DownloadingUpdateDialog(
+            state = state,
+            onCancel = viewModel::cancelDownload,
+        )
+        is UpdateUiState.ReadyToInstall -> ReadyToInstallUpdateDialog(
+            state = state,
+            viewModel = viewModel,
+        )
+        is UpdateUiState.Error -> UpdateErrorDialog(
+            message = state.message,
+            onDismiss = viewModel::dismissDialog,
+        )
+    }
+}
+
+@Composable
+private fun AvailableUpdateDialog(
+    info: UpdateInfo,
+    onDismiss: () -> Unit,
+    onUpdate: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val noteLines = remember(info.notes) {
+        info.notes.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colorScheme.surface,
+        title = {
+            Text(
+                text = "发现新版本 v${info.versionName}",
+                color = colorScheme.onSurface,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                noteLines.forEach { line ->
+                    Text(
+                        text = line,
+                        color = colorScheme.onSurface,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                }
+                if (noteLines.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                }
+                Text(
+                    text = "安装包约 ${formatSize(info.apkSizeBytes)} · 来自 GitHub Releases",
+                    color = colorScheme.onSurfaceVariant,
+                    fontSize = 11.5.sp,
+                    lineHeight = 17.sp,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onUpdate) {
+                Text(
+                    text = "立即更新",
+                    color = colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "稍后",
+                    color = colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun DownloadingUpdateDialog(
+    state: UpdateUiState.Downloading,
+    onCancel: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val total = state.totalBytes.coerceAtLeast(1L)
+    val percent = ((state.downloadedBytes * 100.0) / total).toInt().coerceIn(0, 100)
+    AlertDialog(
+        // 下载中禁止点击外部或返回键关闭，只能通过“取消”结束。
+        onDismissRequest = {},
+        containerColor = colorScheme.surface,
+        title = {
+            Text(
+                text = "正在下载 v${state.info.versionName}",
+                color = colorScheme.onSurface,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "$percent% · 正在下载安装包（约 ${formatSize(state.info.apkSizeBytes)}）",
+                    color = colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                )
+                LinearProgressIndicator(
+                    progress = { percent / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCancel) {
+                Text(
+                    text = "取消",
+                    color = colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun ReadyToInstallUpdateDialog(
+    state: UpdateUiState.ReadyToInstall,
+    viewModel: UpdateViewModel,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    var showPermissionGuide by remember(state) { mutableStateOf(false) }
+    if (showPermissionGuide) {
+        AlertDialog(
+            onDismissRequest = { showPermissionGuide = false },
+            containerColor = colorScheme.surface,
+            title = {
+                Text(
+                    text = "需要允许“安装未知应用”才能完成更新",
+                    color = colorScheme.onSurface,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            },
+            text = {
+                Text(
+                    text = "请前往系统设置，在“安装未知应用”中为“简账”开启该权限，返回后再次点击“安装更新”。",
+                    color = colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPermissionGuide = false
+                        viewModel.openUnknownSourcesSettings()
+                    },
+                ) {
+                    Text(
+                        text = "去设置",
+                        color = colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPermissionGuide = false }) {
+                    Text(
+                        text = "取消",
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+        )
+    } else {
+        AlertDialog(
+            // 安装前保持弹窗，由“稍后安装”或系统安装器接管。
+            onDismissRequest = {},
+            containerColor = colorScheme.surface,
+            title = {
+                Text(
+                    text = "下载完成",
+                    color = colorScheme.onSurface,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = "100% · 安装包已下载完成，可以安装了",
+                        color = colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                    Text(
+                        text = "v${state.info.versionName} · ${formatSize(state.info.apkSizeBytes)}",
+                        color = colorScheme.onSurfaceVariant,
+                        fontSize = 11.5.sp,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (!viewModel.canInstallUnknownSources()) {
+                            showPermissionGuide = true
+                        } else {
+                            viewModel.installDownloaded()
+                        }
+                    },
+                ) {
+                    Text(
+                        text = "安装更新",
+                        color = colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissDialog) {
+                    Text(
+                        text = "稍后安装",
+                        color = colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun UpdateErrorDialog(
+    message: String,
+    onDismiss: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colorScheme.surface,
+        title = {
+            Text(
+                text = updateErrorTitle(message),
+                color = colorScheme.onSurface,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+        },
+        text = {
+            Text(
+                text = message,
+                color = colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "知道了",
+                    color = colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        },
+    )
+}
+
+private fun updateErrorTitle(message: String): String = when {
+    message.contains("连接更新服务") || message.contains("更新信息") -> "检查更新失败"
+    message.contains("下载") -> "下载失败"
+    message.contains("校验") -> "安装包校验失败"
+    message.contains("安装器") || message.contains("安装权限") -> "无法安装更新"
+    else -> "更新失败"
+}
 

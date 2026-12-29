@@ -24,6 +24,7 @@ import com.jianji.ledger.update.UrlStreamFetcher
 import com.jianji.ledger.voice.NoopSpeechRecognizer
 import com.jianji.ledger.voice.OfflineVoiceEngine
 import com.jianji.ledger.voice.SpeechRecognizer
+import java.io.File
 
 class AppContainer internal constructor(
     val database: AppDatabase,
@@ -48,6 +49,9 @@ class AppContainer internal constructor(
     val apkInspector: ApkInspector = PackageManagerApkInspector(appContext)
     val apkVerifier: ApkVerifier = ApkVerifier(apkInspector)
     val apkInstaller: ApkInstaller = ApkInstaller(appContext)
+
+    /** 更新安装包缓存目录，与 file_paths.xml 的 cache-path `updates/` 对应。 */
+    val updateCacheDir: File get() = File(appContext.cacheDir, "updates")
 
     /** 首次语音输入前加载离线模型；非 OfflineVoiceEngine（如测试 Noop）直接视为就绪。 */
     suspend fun ensureVoiceReady(): Boolean =
