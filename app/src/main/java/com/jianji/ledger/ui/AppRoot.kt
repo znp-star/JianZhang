@@ -16,9 +16,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jianji.ledger.AppContainer
 import com.jianji.ledger.domain.AppSettings
 import com.jianji.ledger.ui.auto.AutoPlaceholderScreen
+import com.jianji.ledger.ui.components.HomeFilter
+import com.jianji.ledger.ui.home.HomeScreen
+import com.jianji.ledger.ui.home.HomeViewModel
 import com.jianji.ledger.ui.theme.JianZhangTheme
 import java.time.YearMonth
 
@@ -33,6 +39,17 @@ sealed interface AppOverlay {
 fun AppRoot(container: AppContainer) {
     val settings by container.settingsRepository.settings
         .collectAsStateWithLifecycle(initialValue = AppSettings())
+    val homeViewModel: HomeViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                HomeViewModel(
+                    expenseRepository = container.expenseRepository,
+                    categoryRepository = container.categoryRepository,
+                    settingsRepository = container.settingsRepository,
+                )
+            }
+        },
+    )
 
     JianZhangTheme(settings) {
         var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
@@ -66,7 +83,17 @@ fun AppRoot(container: AppContainer) {
                 val currentOverlay = overlay
                 if (currentOverlay == null) {
                     when (tab) {
-                        MainTab.HOME -> TabPlaceholder("月度")
+                        MainTab.HOME -> HomeScreen(
+                            viewModel = homeViewModel,
+                            searchEnabled = settings.searchEnabled,
+                            onSearch = { overlay = AppOverlay.Search },
+                            onAdd = openAddSheet,
+                            onOpenStats = { tab = MainTab.STATS },
+                            // Task 8 接入编辑记录弹层与待分类选择弹层，目前为空实现。
+                            onEdit = { },
+                            onPickPending = { },
+                            onClearFilter = { homeViewModel.setFilter(HomeFilter.All) },
+                        )
                         MainTab.AUTO -> AutoPlaceholderScreen(onAdd = openAddSheet)
                         MainTab.STATS -> TabPlaceholder("统计")
                         MainTab.SETTINGS -> TabPlaceholder("设置")
