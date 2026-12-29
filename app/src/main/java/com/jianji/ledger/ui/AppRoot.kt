@@ -30,6 +30,8 @@ import com.jianji.ledger.ui.home.HomeScreen
 import com.jianji.ledger.ui.home.HomeViewModel
 import com.jianji.ledger.ui.pending.PendingPickerSheet
 import com.jianji.ledger.ui.pending.PendingPickerViewModel
+import com.jianji.ledger.ui.search.SearchScreen
+import com.jianji.ledger.ui.search.SearchViewModel
 import com.jianji.ledger.ui.stats.StatsScreen
 import com.jianji.ledger.ui.stats.StatsViewModel
 import com.jianji.ledger.ui.theme.JianZhangTheme
@@ -88,6 +90,16 @@ fun AppRoot(container: AppContainer) {
             }
         },
     )
+    val searchViewModel: SearchViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer {
+                SearchViewModel(
+                    expenseRepository = container.expenseRepository,
+                    categoryRepository = container.categoryRepository,
+                )
+            }
+        },
+    )
 
     JianZhangTheme(settings) {
         var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
@@ -140,7 +152,10 @@ fun AppRoot(container: AppContainer) {
                             MainTab.HOME -> HomeScreen(
                                 viewModel = homeViewModel,
                                 searchEnabled = settings.searchEnabled,
-                                onSearch = { overlay = AppOverlay.Search },
+                                onSearch = {
+                                    searchViewModel.clearQuery()
+                                    overlay = AppOverlay.Search
+                                },
                                 onAdd = openAddSheet,
                                 onOpenStats = openStats,
                                 onEdit = openEditSheet,
@@ -163,7 +178,15 @@ fun AppRoot(container: AppContainer) {
                         }
                     } else {
                         when (currentOverlay) {
-                            AppOverlay.Search -> OverlayPlaceholder(label = "搜索")
+                            AppOverlay.Search -> SearchScreen(
+                                viewModel = searchViewModel,
+                                onClose = { overlay = null },
+                                onEdit = { id ->
+                                    // 先关闭搜索全屏页，再打开编辑弹层，保持 overlay 与弹层状态清晰。
+                                    overlay = null
+                                    openEditSheet(id)
+                                },
+                            )
                             is AppOverlay.DateView -> DateViewScreen(
                                 month = currentOverlay.month,
                                 viewModel = statsViewModel,
@@ -211,16 +234,3 @@ private fun TabPlaceholder(label: String) {
     }
 }
 
-@Composable
-private fun OverlayPlaceholder(label: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
