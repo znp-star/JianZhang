@@ -61,6 +61,8 @@ import com.jianji.ledger.ui.add.CategoryNameDialog
 import com.jianji.ledger.ui.add.NewCategoryDialog
 import com.jianji.ledger.ui.components.colorFromHex
 import kotlin.math.roundToInt
+import com.jianji.ledger.ui.theme.LocalThemePalette
+import androidx.compose.ui.graphics.Color
 
 private val ROW_HEIGHT = 60.dp
 private val ROW_GAP = 6.dp
@@ -114,6 +116,7 @@ fun CategoryManageSheet(
 ) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val rowSlotPx = with(LocalDensity.current) { ROW_SLOT.toPx() }
@@ -126,7 +129,7 @@ fun CategoryManageSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colorScheme.surface,
+        containerColor = colorFromHex(palette.sheetBackgroundHex),
     ) {
         Column(
             modifier = Modifier
@@ -313,7 +316,7 @@ fun CategoryManageSheet(
     deleteTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            containerColor = colorScheme.surface,
+            containerColor = colorScheme.surfaceContainerHigh,
             title = {
                 Text(
                     text = "删除自建分类「${target.name}」？",
@@ -378,8 +381,8 @@ private fun CategoryManageRow(
     onDelete: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     val rowShape = RoundedCornerShape(14.dp)
-    val categoryColor = colorFromHex(row.colorHex)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -391,12 +394,12 @@ private fun CategoryManageRow(
                 if (isDragging) {
                     colorScheme.primaryContainer
                 } else {
-                    colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    colorFromHex(palette.rowBackgroundHex)
                 },
             )
             .border(
                 width = if (isDragging) 1.5.dp else 1.dp,
-                color = if (isDragging) colorScheme.primary else colorScheme.outlineVariant,
+                color = if (isDragging) colorScheme.primary else colorFromHex(palette.rowBorderHex),
                 shape = rowShape,
             ),
         verticalAlignment = Alignment.CenterVertically,
@@ -433,14 +436,14 @@ private fun CategoryManageRow(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(categoryColor.copy(alpha = 0.16f)),
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(colorFromHex(palette.iconNeutralBackgroundHex)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.Label,
                     contentDescription = null,
-                    tint = categoryColor,
+                    tint = colorFromHex(palette.iconNeutralTintHex),
                     modifier = Modifier.size(18.dp),
                 )
             }

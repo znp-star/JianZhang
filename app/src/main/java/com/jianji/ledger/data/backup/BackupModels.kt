@@ -4,6 +4,7 @@ import com.jianji.ledger.domain.AppSettings
 import com.jianji.ledger.domain.Category
 import com.jianji.ledger.domain.Expense
 import com.jianji.ledger.domain.ExpenseSource
+import com.jianji.ledger.domain.FontSizeSetting
 import com.jianji.ledger.domain.ThemePreset
 import com.jianji.ledger.domain.ThemeSetting
 import com.jianji.ledger.domain.TxnType
@@ -73,6 +74,7 @@ data class BackupExpense(
 data class BackupSettings(
     val themeSetting: String,
     val themePreset: String,
+    val fontSize: String = FontSizeSetting.NORMAL.storageValue,
     val commonCategoryCount: Int,
     val commonNotes: List<String>,
     val searchEnabled: Boolean,
@@ -133,6 +135,7 @@ internal fun BackupExpense.toDomainExpense(): Expense = Expense(
 internal fun AppSettings.toBackupSettings(): BackupSettings = BackupSettings(
     themeSetting = themeSetting.name,
     themePreset = themePreset.storageValue,
+    fontSize = fontSize.storageValue,
     commonCategoryCount = commonCategoryCount,
     commonNotes = commonNotes,
     searchEnabled = searchEnabled,
@@ -146,6 +149,8 @@ internal fun AppSettings.toBackupSettings(): BackupSettings = BackupSettings(
 internal fun BackupSettings.toDomainSettings(onboardingCompleted: Boolean): AppSettings = AppSettings(
     themeSetting = ThemeSetting.valueOf(themeSetting),
     themePreset = ThemePreset.entries.first { it.storageValue == themePreset },
+    fontSize = FontSizeSetting.entries.firstOrNull { it.storageValue == fontSize }
+        ?: FontSizeSetting.NORMAL,
     commonCategoryCount = commonCategoryCount,
     commonNotes = commonNotes,
     searchEnabled = searchEnabled,

@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.jianji.ledger.ui.components.colorFromHex
+import com.jianji.ledger.ui.theme.LocalThemePalette
 
 /**
  * 设置页“关于与更新”分组：自动检查更新开关、检查更新入口与底部版本行。
@@ -49,6 +51,7 @@ fun UpdateSection(
     onCheckForUpdate: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -63,11 +66,10 @@ fun UpdateSection(
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = colorScheme.surface,
-            border = BorderStroke(1.dp, colorScheme.outlineVariant),
-            shadowElevation = 1.dp,
-        ) {
+            shape = RoundedCornerShape(22.dp),
+            color = colorFromHex(palette.glassHex),
+            border = BorderStroke(1.dp, colorFromHex(palette.glassLineHex)),
+            ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
@@ -156,17 +158,20 @@ private fun UpdateRowIcon(
     highlighted: Boolean,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     Box(
         modifier = Modifier
             .size(34.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (highlighted) colorScheme.primaryContainer else colorScheme.surfaceVariant),
+            .clip(RoundedCornerShape(11.dp))
+            .background(
+                if (highlighted) colorScheme.primaryContainer else colorFromHex(palette.iconNeutralBackgroundHex),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (highlighted) colorScheme.primary else colorScheme.onSurfaceVariant,
+            tint = if (highlighted) colorScheme.primary else colorFromHex(palette.iconNeutralTintHex),
             modifier = Modifier.size(17.dp),
         )
     }

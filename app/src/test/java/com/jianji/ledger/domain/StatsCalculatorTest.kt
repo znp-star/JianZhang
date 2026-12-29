@@ -13,8 +13,8 @@ class StatsCalculatorTest {
     private val foodId = 1L
     private val transportId = 2L
     private val cats = listOf(
-        Category(foodId, "food", "餐饮", "#FF8A4C", 0, 1),
-        Category(transportId, "transport", "交通", "#3B9EF6", 1, 1),
+        Category(foodId, "food", "餐饮", "#C07A4E", 0, 1),
+        Category(transportId, "transport", "交通", "#4E80BE", 1, 1),
     )
 
     private fun exp(
@@ -50,7 +50,7 @@ class StatsCalculatorTest {
         assertEquals(1000, s.pendingCents)
         assertEquals(1, s.pendingCount)
         assertEquals(listOf("餐饮" to 3000, "待分类" to 1000), s.spends.map { it.name to it.amountCents })
-        assertEquals("#F97316", s.spends.first { it.categoryId == null }.colorHex)
+        assertEquals("#D08A1E", s.spends.first { it.categoryId == null }.colorHex)
     }
 
     @Test fun monthSummaryCountsRecordsPerCategoryAndUsesCategoryColor() {
@@ -63,7 +63,7 @@ class StatsCalculatorTest {
             cats,
         )
         assertEquals(2, s.spends[0].count)
-        assertEquals("#FF8A4C", s.spends[0].colorHex)
+        assertEquals("#C07A4E", s.spends[0].colorHex)
         assertEquals(foodId, s.spends[0].categoryId)
         assertEquals(1, s.spends[1].count)
         assertEquals(null, s.spends[1].categoryId)

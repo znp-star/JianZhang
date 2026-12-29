@@ -10,6 +10,7 @@ import com.jianji.ledger.data.backup.BackupValidator
 import com.jianji.ledger.data.backup.RestoreResult
 import com.jianji.ledger.data.backup.RoomBackupStore
 import com.jianji.ledger.data.local.AppDatabase
+import com.jianji.ledger.domain.FontSizeSetting
 import com.jianji.ledger.domain.ThemePreset
 import com.jianji.ledger.domain.ThemeSetting
 import java.io.File
@@ -90,7 +91,8 @@ class SettingsViewModelTest {
     fun themeAndTogglesPersist() = runTest {
         val vm = newVm()
         vm.setThemeSetting(ThemeSetting.DARK)
-        vm.setThemePreset(ThemePreset.GOLD)
+        vm.setThemePreset(ThemePreset.MONO)
+        vm.setFontSize(FontSizeSetting.LARGE)
         vm.setCommonCategoryCount(8)
         vm.setSearchEnabled(false)
         vm.setDirectVoiceSave(true)
@@ -98,21 +100,23 @@ class SettingsViewModelTest {
 
         val s = vm.settings.first {
             it.themeSetting == ThemeSetting.DARK &&
-                it.themePreset == ThemePreset.GOLD &&
+                it.themePreset == ThemePreset.MONO &&
+                it.fontSize == FontSizeSetting.LARGE &&
                 it.commonCategoryCount == 8 &&
                 !it.searchEnabled &&
                 it.directVoiceSave &&
                 !it.autoCheckUpdate
         }
         assertEquals(ThemeSetting.DARK, s.themeSetting)
-        assertEquals(ThemePreset.GOLD, s.themePreset)
+        assertEquals(ThemePreset.MONO, s.themePreset)
+        assertEquals(FontSizeSetting.LARGE, s.fontSize)
         assertEquals(8, s.commonCategoryCount)
         assertFalse(s.searchEnabled)
         assertTrue(s.directVoiceSave)
         assertFalse(s.autoCheckUpdate)
 
         // 设置已持久化到 DataStore，重新读取仓库也能看到相同结果。
-        val persisted = settingsRepo.settings.first { it.themePreset == ThemePreset.GOLD }
+        val persisted = settingsRepo.settings.first { it.themePreset == ThemePreset.MONO && it.fontSize == FontSizeSetting.LARGE }
         assertEquals(ThemeSetting.DARK, persisted.themeSetting)
         assertFalse(persisted.autoCheckUpdate)
     }
@@ -121,7 +125,7 @@ class SettingsViewModelTest {
     fun categoryCountReflectsSeededCategories() = runTest {
         val vm = newVm()
         assertEquals(9, vm.categoryCount.first { it == 9 })
-        CategoryRepository(db).createCustom("咖啡", "#8B5CF6")
+        CategoryRepository(db).createCustom("咖啡", "#1F55D6")
         assertEquals(10, vm.categoryCount.first { it == 10 })
     }
 

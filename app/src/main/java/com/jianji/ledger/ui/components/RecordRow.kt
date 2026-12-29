@@ -33,6 +33,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jianji.ledger.domain.MoneyFormat
+import com.jianji.ledger.ui.theme.LocalThemePalette
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
@@ -51,25 +52,27 @@ fun RecordRow(
     showDate: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     val isPending = view.expense.categoryId == null
     val isDark = colorScheme.background.luminance() < 0.5f
-    val rowShape = RoundedCornerShape(12.dp)
-    val categoryColor = colorFromHex(view.categoryColorHex)
+    val rowShape = RoundedCornerShape(14.dp)
     val swipeState = LocalSwipeDeleteState.current
+    val amber = colorFromHex(palette.amberHex)
 
-    val rowBackground = when {
-        isPending && isDark -> Color(0x26F59E0B)
-        isPending -> Color(0xFFFEF3D9)
-        else -> colorScheme.surface
+    // 原型 v0.4：明细行是半透明玻璃条，分类图标统一中性蓝灰，待分类才用琥珀强调。
+    val rowBackground = if (isPending) amber.copy(alpha = 0.07f) else colorFromHex(palette.rowBackgroundHex)
+    val rowBorder = if (isPending) amber.copy(alpha = 0.24f) else colorFromHex(palette.rowBorderHex)
+    val iconBackground = if (isPending) colorFromHex(palette.amberSoftHex) else colorFromHex(palette.iconNeutralBackgroundHex)
+    val iconTint = if (isPending) {
+        if (isDark) amber else Color(0xFFC4870F)
+    } else {
+        colorFromHex(palette.iconNeutralTintHex)
     }
-    val rowBorder = when {
-        isPending -> Color(0x59F59E0B)
-        else -> colorScheme.outlineVariant
-    }
+    val categoryNameColor = if (isPending) colorFromHex(palette.amberInkHex) else colorFromHex(palette.inkSecondaryHex)
 
     val localTime = Instant.ofEpochMilli(view.expense.occurredAt).atZone(ZoneId.systemDefault())
     val metaText = buildAnnotatedString {
-        withStyle(SpanStyle(color = categoryColor, fontWeight = FontWeight.Bold)) {
+        withStyle(SpanStyle(color = categoryNameColor, fontWeight = FontWeight.SemiBold)) {
             append(view.categoryName)
         }
         append(" · ")
@@ -97,21 +100,21 @@ fun RecordRow(
                         onClick()
                     }
                 }
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(categoryColor.copy(alpha = 0.14f)),
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(iconBackground),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
                     contentDescription = null,
-                    tint = categoryColor,
+                    tint = iconTint,
                     modifier = Modifier.size(17.dp),
                 )
             }
@@ -123,6 +126,7 @@ fun RecordRow(
                     text = view.title,
                     color = colorScheme.onSurface,
                     fontSize = 13.sp,
+                    lineHeight = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -130,6 +134,7 @@ fun RecordRow(
                 Text(
                     text = metaText,
                     fontSize = 10.sp,
+                    lineHeight = 13.sp,
                     color = colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -138,7 +143,7 @@ fun RecordRow(
             Text(
                 text = MoneyFormat.formatYuan(view.expense.amountCents),
                 color = colorScheme.onSurface,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,

@@ -8,7 +8,7 @@ import org.junit.Test
 class ExpenseSearchTest {
     private val zone = ZoneId.of("Asia/Shanghai")
     private val foodId = 1L
-    private val cats = listOf(Category(foodId, "food", "餐饮", "#FF8A4C", 0, 1))
+    private val cats = listOf(Category(foodId, "food", "餐饮", "#C07A4E", 0, 1))
 
     private fun exp(
         id: Long,

@@ -34,13 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jianji.ledger.ui.components.colorFromHex
+import com.jianji.ledger.ui.theme.LocalThemePalette
 
 @Composable
 fun AutoPlaceholderScreen(
@@ -48,9 +48,9 @@ fun AutoPlaceholderScreen(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val isDark = colorScheme.background.luminance() < 0.5f
-    val amberSoft = if (isDark) Color(0x26F59E0B) else Color(0xFFFEF3D9)
-    val amberInk = if (isDark) Color(0xFFF7CD78) else Color(0xFF7A4F09)
+    val palette = LocalThemePalette.current
+    val amberSoft = colorFromHex(palette.amberSoftHex)
+    val amberInk = colorFromHex(palette.amberInkHex)
 
     Column(
         modifier = modifier
@@ -106,10 +106,10 @@ fun AutoPlaceholderScreen(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = colorScheme.surface,
-            border = BorderStroke(1.dp, colorScheme.outlineVariant),
-        ) {
+            shape = RoundedCornerShape(22.dp),
+            color = colorFromHex(palette.glassHex),
+            border = BorderStroke(1.dp, colorFromHex(palette.glassLineHex)),
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -179,10 +179,10 @@ fun AutoPlaceholderScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 24.dp),
-            shape = RoundedCornerShape(18.dp),
-            color = colorScheme.surface,
-            border = BorderStroke(1.dp, colorScheme.outlineVariant),
-        ) {
+            shape = RoundedCornerShape(22.dp),
+            color = colorFromHex(palette.glassHex),
+            border = BorderStroke(1.dp, colorFromHex(palette.glassLineHex)),
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

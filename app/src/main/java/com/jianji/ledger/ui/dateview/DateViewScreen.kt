@@ -45,6 +45,9 @@ import com.jianji.ledger.ui.stats.StatsCalendarCard
 import com.jianji.ledger.ui.stats.StatsCard
 import com.jianji.ledger.ui.stats.StatsViewModel
 import java.time.YearMonth
+import androidx.compose.foundation.border
+import com.jianji.ledger.ui.components.colorFromHex
+import com.jianji.ledger.ui.theme.LocalThemePalette
 
 /**
  * 独立日期视图：复用统计页月历卡与选中日期明细，但当天明细支持左滑删除（删除前二次确认）。
@@ -110,6 +113,7 @@ fun DateViewScreen(
     pendingDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = { Text("删除这笔记录？") },
             text = {
                 Text(
@@ -143,15 +147,17 @@ fun DateViewScreen(
 @Composable
 private fun DateViewHeader(onClose: () -> Unit) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     Row(
         modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(38.dp)
                 .clip(CircleShape)
-                .background(colorScheme.surface)
+                .background(colorFromHex(palette.glassHex))
+                .border(1.dp, colorFromHex(palette.glassLineHex), CircleShape)
                 .clickable(role = Role.Button, onClick = onClose)
                 .semantics { contentDescription = "返回统计" },
             contentAlignment = Alignment.Center,

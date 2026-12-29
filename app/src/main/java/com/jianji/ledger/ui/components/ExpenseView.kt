@@ -6,9 +6,9 @@ import com.jianji.ledger.domain.Expense
 
 const val UNTITLED_EXPENSE_TITLE = "未填写备注"
 const val PENDING_DISPLAY_NAME = "待分类"
-const val PENDING_DISPLAY_COLOR = "#F97316"
+const val PENDING_DISPLAY_COLOR = "#D08A1E"
 const val UNKNOWN_CATEGORY_NAME = "未知分类"
-const val UNKNOWN_CATEGORY_COLOR = "#94A3B8"
+const val UNKNOWN_CATEGORY_COLOR = "#8B97A9"
 
 /** 首页与搜索共用的记录展示模型。 */
 data class ExpenseView(
@@ -62,7 +62,7 @@ fun colorFromHex(hex: String): Color {
         when (raw.length) {
             6 -> Color(("FF$raw").toLong(16))
             8 -> Color(raw.toLong(16))
-            else -> Color(0xFF94A3B8)
+            else -> Color(0xFF8B97A9)
         }
-    }.getOrDefault(Color(0xFF94A3B8))
+    }.getOrDefault(Color(0xFF8B97A9))
 }

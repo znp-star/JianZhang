@@ -126,7 +126,7 @@ class SearchViewModelTest {
         val luckin = vm.uiState.first { it.hasSearched && it.query == "瑞幸" }
         assertEquals(listOf("瑞幸咖啡", "瑞幸咖啡"), luckin.results.map { it.title })
         assertEquals(listOf(luckinLatestId, luckinOlderId), luckin.results.map { it.expense.id })
-        assertTrue(luckin.results.all { it.categoryName == "餐饮" && it.categoryColorHex == "#FF8A4C" })
+        assertTrue(luckin.results.all { it.categoryName == "餐饮" && it.categoryColorHex == "#C07A4E" })
 
         vm.onQueryChange("语音")
         val voice = vm.uiState.first { it.query == "语音" && it.hasSearched }
@@ -134,7 +134,7 @@ class SearchViewModelTest {
         assertEquals(voiceLunchId, voice.results.single().expense.id)
         // 待分类名称/颜色与首页保持一致
         assertEquals("待分类", voice.results.single().categoryName)
-        assertEquals("#F97316", voice.results.single().categoryColorHex)
+        assertEquals("#D08A1E", voice.results.single().categoryColorHex)
 
         vm.clearQuery()
         val empty = vm.uiState.first { it.query.isEmpty() }

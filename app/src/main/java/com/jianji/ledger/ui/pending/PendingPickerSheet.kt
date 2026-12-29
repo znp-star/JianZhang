@@ -62,6 +62,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.jianji.ledger.ui.theme.LocalThemePalette
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Color
 
 /**
  * 待分类弹层的状态持有者：只读取待分类记录与分类列表，分配时只更新该记录的分类，不写任何记忆规则。
@@ -120,12 +123,13 @@ fun PendingPickerSheet(
     val focusId by viewModel.focusId.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     val zone = remember { ZoneId.systemDefault() }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colorScheme.surface,
+        containerColor = colorFromHex(palette.sheetBackgroundHex),
     ) {
         Column(
             modifier = Modifier
@@ -230,25 +234,23 @@ private fun PendingRecordCard(
     onAssign: (Long) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
+    val isDark = colorScheme.background.luminance() < 0.5f
     val view = remember(expense, categories) { toExpenseView(expense, categories) }
     val date = remember(expense.occurredAt, zone) { DateTimeUtils.localDateOf(expense.occurredAt, zone) }
-    val pendingColor = colorFromHex(view.categoryColorHex)
-    val cardShape = RoundedCornerShape(14.dp)
+    val pendingColor = if (isDark) colorFromHex(palette.amberHex) else Color(0xFFC4870F)
+    val cardShape = RoundedCornerShape(16.dp)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape)
             .background(
-                if (highlighted) {
-                    colorScheme.primaryContainer.copy(alpha = 0.35f)
-                } else {
-                    colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                },
+                if (highlighted) colorScheme.primaryContainer else colorFromHex(palette.rowBackgroundHex),
             )
             .border(
                 width = if (highlighted) 1.5.dp else 1.dp,
-                color = if (highlighted) colorScheme.primary else colorScheme.outlineVariant,
+                color = if (highlighted) colorScheme.primary else colorFromHex(palette.rowBorderHex),
                 shape = cardShape,
             )
             .padding(10.dp),
@@ -266,7 +268,7 @@ private fun PendingRecordCard(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(pendingColor.copy(alpha = 0.16f)),
+                    .background(colorFromHex(palette.amberSoftHex)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

@@ -45,7 +45,7 @@ class CategoryRepositoryTest {
     }
 
     @Test fun validateNameMessagesMatchSpec() {
-        val existing = listOf(Category(1, "food", "餐饮", "#FF8A4C", 0, 1))
+        val existing = listOf(Category(1, "food", "餐饮", "#C07A4E", 0, 1))
         assertEquals("请输入分类名称", CategoryRules.validateName("  ", existing))
         assertEquals("分类名称最多 8 个字", CategoryRules.validateName("一二三四五六七八九", existing))
         assertEquals("“待分类”是系统项，不能用作分类名", CategoryRules.validateName("待分类", existing))
@@ -53,7 +53,7 @@ class CategoryRepositoryTest {
         assertNull(CategoryRules.validateName(" 餐饮 ", existing, excludeId = 1))
         assertEquals("已有同名分类「餐饮」", CategoryRules.validateName(" 餐饮 ", existing, excludeId = 2))
         assertEquals(9, CategoryRules.CUSTOM_COLORS.size)
-        assertEquals("#8B5CF6", CategoryRules.CUSTOM_COLORS.last())
+        assertEquals("#1F55D6", CategoryRules.CUSTOM_COLORS.last())
         assertEquals("“待分类”是系统项，不能用作分类名", CategoryRules.validateName(" 待分类 ", existing))
         assertNull(CategoryRules.validateName(" 咖啡 ", existing))
     }
@@ -69,7 +69,7 @@ class CategoryRepositoryTest {
         assertEquals(before.sortOrder, renamed.sortOrder)
         assertEquals(before.createdAt, renamed.createdAt)
 
-        val customId = (repo.createCustom("咖啡", "#8B5CF6") as CategoryOpResult.Success).id!!
+        val customId = (repo.createCustom("咖啡", "#1F55D6") as CategoryOpResult.Success).id!!
         val e = ExpenseRepository(db).addManual(1200, customId, 1_700_000_000_000, "拿铁")
         db.categoryRuleDao().insert(
             CategoryRuleEntity(matchType = "MERCHANT", matchKey = "瑞幸", action = "ASSIGN", categoryId = customId, updatedAt = 1L),
@@ -82,11 +82,11 @@ class CategoryRepositoryTest {
 
     @Test fun createCustomPlacesNewCategoryFirst() = runTest {
         val repo = CategoryRepository(db)
-        val id = (repo.createCustom(" 咖啡 ", "#8B5CF6") as CategoryOpResult.Success).id!!
+        val id = (repo.createCustom(" 咖啡 ", "#1F55D6") as CategoryOpResult.Success).id!!
         val saved = repo.observeAll().first().first()
         assertEquals(id, saved.id)
         assertEquals("咖啡", saved.name)
-        assertEquals("#8B5CF6", saved.colorHex)
+        assertEquals("#1F55D6", saved.colorHex)
         assertNull(saved.builtinKey)
         assertEquals(-1, saved.sortOrder)
         assertEquals(listOf(3L, 2L, 1L), CategoryRules.moveItem(listOf(1L, 2L, 3L), 2, 0))
@@ -94,10 +94,10 @@ class CategoryRepositoryTest {
     }
 
     @Test fun createCustomRejectsInvalidNameAndColor() = runTest {
-        assertEquals(CategoryOpResult.Error("请输入分类名称"), repo.createCustom("  ", "#8B5CF6"))
-        assertEquals(CategoryOpResult.Error("分类名称最多 8 个字"), repo.createCustom("一二三四五六七八九", "#8B5CF6"))
-        assertEquals(CategoryOpResult.Error("“待分类”是系统项，不能用作分类名"), repo.createCustom("待分类", "#8B5CF6"))
-        assertEquals(CategoryOpResult.Error("已有同名分类「餐饮」"), repo.createCustom(" 餐饮 ", "#8B5CF6"))
+        assertEquals(CategoryOpResult.Error("请输入分类名称"), repo.createCustom("  ", "#1F55D6"))
+        assertEquals(CategoryOpResult.Error("分类名称最多 8 个字"), repo.createCustom("一二三四五六七八九", "#1F55D6"))
+        assertEquals(CategoryOpResult.Error("“待分类”是系统项，不能用作分类名"), repo.createCustom("待分类", "#1F55D6"))
+        assertEquals(CategoryOpResult.Error("已有同名分类「餐饮」"), repo.createCustom(" 餐饮 ", "#1F55D6"))
         val badColor = repo.createCustom("咖啡", "#000000")
         assertTrue(badColor is CategoryOpResult.Error)
         assertEquals(9, repo.observeAll().first().size)

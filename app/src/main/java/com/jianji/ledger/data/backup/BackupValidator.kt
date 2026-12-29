@@ -4,6 +4,7 @@ import com.jianji.ledger.AppInfo
 import com.jianji.ledger.data.BuiltinCategories
 import com.jianji.ledger.data.CategoryRules
 import com.jianji.ledger.data.CommonNotes
+import com.jianji.ledger.domain.FontSizeSetting
 import com.jianji.ledger.domain.ThemePreset
 import com.jianji.ledger.domain.ThemeSetting
 import kotlinx.serialization.SerializationException
@@ -118,6 +119,9 @@ class BackupValidator(
         if (settings.themePreset !in THEME_PRESETS) {
             return ValidationResult.Invalid("主题配色不合法：${settings.themePreset}")
         }
+        if (settings.fontSize !in FONT_SIZES) {
+            return ValidationResult.Invalid("字号设置不合法：${settings.fontSize}")
+        }
         // SettingsRepository 允许的常用分类数量上限为 99，这里同步收紧，避免校验通过后写设置失败。
         val maxCommonCategoryCount = maxOf(BuiltinCategories.ALL.size, categories.size).coerceAtMost(99)
         if (settings.commonCategoryCount !in 3..maxCommonCategoryCount) {
@@ -134,6 +138,7 @@ class BackupValidator(
         val REQUIRED_BUILTIN_KEYS: List<String> = BuiltinCategories.ALL.map { it.builtinKey }
         val THEME_SETTINGS: Set<String> = ThemeSetting.entries.map { it.name }.toSet()
         val THEME_PRESETS: Set<String> = ThemePreset.entries.map { it.storageValue }.toSet()
+        val FONT_SIZES: Set<String> = FontSizeSetting.entries.map { it.storageValue }.toSet()
         val COLOR_REGEX = Regex("^#[0-9A-Fa-f]{6}$")
     }
 }

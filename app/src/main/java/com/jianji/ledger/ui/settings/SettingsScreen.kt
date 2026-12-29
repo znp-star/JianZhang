@@ -9,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +31,10 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.SettingsBrightness
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Palette
@@ -58,11 +62,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -75,9 +76,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jianji.ledger.data.backup.RestoreResult
 import com.jianji.ledger.domain.AppSettings
+import com.jianji.ledger.domain.FontSizeSetting
 import com.jianji.ledger.domain.ThemePreset
 import com.jianji.ledger.domain.ThemeSetting
 import com.jianji.ledger.ui.components.colorFromHex
+import com.jianji.ledger.ui.theme.LocalThemePalette
 import com.jianji.ledger.ui.theme.ThemeTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -189,7 +192,7 @@ fun SettingsScreen(
     pendingRestoreRaw?.let { raw ->
         AlertDialog(
             onDismissRequest = { pendingRestoreRaw = null },
-            containerColor = colorScheme.surface,
+            containerColor = colorScheme.surfaceContainerHigh,
             title = {
                 Text(
                     text = "恢复 JSON 备份？",
@@ -258,11 +261,13 @@ fun SettingsScreen(
             }
             item(key = "appearance") {
                 SettingsGroup("外观") {
-                    AppearanceCard(
+                    AppearanceSection(
                         themeSetting = settings.themeSetting,
                         themePreset = settings.themePreset,
+                        fontSize = settings.fontSize,
                         onThemeSetting = viewModel::setThemeSetting,
                         onThemePreset = viewModel::setThemePreset,
+                        onFontSize = viewModel::setFontSize,
                     )
                 }
             }
@@ -338,17 +343,16 @@ private fun SettingsGroup(
 @Composable
 private fun SettingsCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(18.dp),
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    shape: Shape = RoundedCornerShape(22.dp),
+    borderColor: Color = colorFromHex(LocalThemePalette.current.glassLineHex),
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = colorScheme.surface,
+        color = colorFromHex(palette.glassHex),
         border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 1.dp,
         content = content,
     )
 }
@@ -356,7 +360,7 @@ private fun SettingsCard(
 @Composable
 private fun MeCard() {
     val colorScheme = MaterialTheme.colorScheme
-    SettingsCard(shape = RoundedCornerShape(20.dp)) {
+    SettingsCard(shape = RoundedCornerShape(24.dp)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -370,19 +374,12 @@ private fun MeCard() {
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    colorScheme.primary,
-                                    lerp(colorScheme.primary, Color(0xFF0A0D1B), 0.45f),
-                                ),
-                            ),
-                        ),
+                        .background(colorScheme.primary),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = "¥",
-                        color = Color.White,
+                        color = colorScheme.onPrimary,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.ExtraBold,
                     )
@@ -449,21 +446,21 @@ private fun RowIcon(
     amber: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val isDark = colorScheme.background.luminance() < 0.5f
+    val palette = LocalThemePalette.current
     val background = when {
-        amber -> if (isDark) Color(0x26F59E0B) else Color(0xFFFEF3D9)
+        amber -> colorFromHex(palette.amberSoftHex)
         highlighted -> colorScheme.primaryContainer
-        else -> colorScheme.surfaceVariant
+        else -> colorFromHex(palette.iconNeutralBackgroundHex)
     }
     val tint = when {
-        amber -> if (isDark) Color(0xFFF7CD78) else Color(0xFF7A4F09)
+        amber -> colorFromHex(palette.amberInkHex)
         highlighted -> colorScheme.primary
-        else -> colorScheme.onSurfaceVariant
+        else -> colorFromHex(palette.iconNeutralTintHex)
     }
     Box(
         modifier = Modifier
             .size(34.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(background),
         contentAlignment = Alignment.Center,
     ) {
@@ -488,104 +485,139 @@ private fun RowDivider() {
 }
 
 @Composable
-private fun AppearanceCard(
+private fun AppearanceSection(
     themeSetting: ThemeSetting,
     themePreset: ThemePreset,
+    fontSize: FontSizeSetting,
     onThemeSetting: (ThemeSetting) -> Unit,
     onThemePreset: (ThemePreset) -> Unit,
+    onFontSize: (FontSizeSetting) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    SettingsCard {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+    val darkTheme = when (themeSetting) {
+        ThemeSetting.LIGHT -> false
+        ThemeSetting.DARK -> true
+        ThemeSetting.SYSTEM -> isSystemInDarkTheme()
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // 外观模式：三张等宽大卡（原型 v0.4）
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
+            val modes = listOf(
+                Triple(ThemeSetting.LIGHT, "浅色", Icons.Outlined.LightMode),
+                Triple(ThemeSetting.DARK, "深色", Icons.Outlined.DarkMode),
+                Triple(ThemeSetting.SYSTEM, "跟随系统", Icons.Outlined.SettingsBrightness),
+            )
+            modes.forEach { (option, label, icon) ->
+                AppearanceModeCard(
+                    label = label,
+                    icon = icon,
+                    selected = option == themeSetting,
+                    darkTheme = darkTheme,
+                    isLightMode = option == ThemeSetting.LIGHT,
+                    onClick = { onThemeSetting(option) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        // 字号 + 主题：同一张玻璃卡上下两段（原型 v0.4）
+        SettingsCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
             ) {
-                RowIcon(Icons.Outlined.Palette, highlighted = true)
-                Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     Text(
-                        text = "主题外观",
+                        text = "字号",
                         color = colorScheme.onSurface,
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
                     )
-                    Spacer(Modifier.height(1.dp))
                     Text(
-                        text = themeSettingSubtitle(themeSetting),
-                        color = colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp,
+                        text = "Aa",
+                        color = colorScheme.onSurface,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
                     )
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(colorScheme.surfaceVariant)
-                    .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(11.dp))
-                    .padding(4.dp),
-            ) {
-                ThemeSetting.entries.forEach { option ->
-                    val selected = option == themeSetting
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(36.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (selected) colorScheme.surface else Color.Transparent)
-                            .selectable(
-                                selected = selected,
-                                role = Role.RadioButton,
-                                onClick = { onThemeSetting(option) },
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = themeSettingLabel(option),
-                            color = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(colorScheme.surfaceVariant)
+                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(11.dp))
+                        .padding(4.dp),
+                ) {
+                    FontSizeSetting.entries.forEach { option ->
+                        val selected = option == fontSize
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selected) colorScheme.surface else Color.Transparent)
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.RadioButton,
+                                    onClick = { onFontSize(option) },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = option.label,
+                                color = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                            )
+                        }
                     }
                 }
-            }
-            Spacer(Modifier.height(10.dp))
-            HorizontalDivider(color = colorScheme.outlineVariant)
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "预设主题",
-                    color = colorScheme.onSurfaceVariant,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "点一下随时切换",
-                    color = colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                    fontSize = 10.5.sp,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                ThemePreset.entries.forEach { preset ->
-                    PresetCard(
-                        preset = preset,
-                        selected = preset == themePreset,
-                        onClick = { onThemePreset(preset) },
-                        modifier = Modifier.weight(1f),
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = colorScheme.outlineVariant)
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "主题",
+                        color = colorScheme.onSurface,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
                     )
+                    Text(
+                        text = themePreset.label,
+                        color = colorScheme.primary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    ThemePreset.entries.forEach { preset ->
+                        PresetCard(
+                            preset = preset,
+                            selected = preset == themePreset,
+                            darkTheme = darkTheme,
+                            onClick = { onThemePreset(preset) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -593,77 +625,93 @@ private fun AppearanceCard(
 }
 
 @Composable
-private fun PresetCard(
-    preset: ThemePreset,
+private fun AppearanceModeCard(
+    label: String,
+    icon: ImageVector,
     selected: Boolean,
+    darkTheme: Boolean,
+    isLightMode: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val primary = colorFromHex(ThemeTokens.primaryHex(preset))
-    val shape = RoundedCornerShape(11.dp)
+    val selectedBg = if (darkTheme) Color(0xFFF2F5FB) else Color(0xFF3A4760)
+    val selectedContent = if (darkTheme) Color(0xFF0F172A) else Color.White
+    val bg = if (selected) selectedBg else colorScheme.surfaceVariant
+    val content = if (selected) selectedContent else colorScheme.onSurfaceVariant
+    val iconTint = if (selected && isLightMode) Color(0xFFE3A21A) else content
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
+            .height(70.dp)
             .clip(shape)
-            .background(if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant)
+            .background(bg)
             .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) colorScheme.primary else colorScheme.outlineVariant,
+                width = 1.dp,
+                color = if (selected) Color.Transparent else colorScheme.outlineVariant,
                 shape = shape,
             )
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = onClick,
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            color = content,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun PresetCard(
+    preset: ThemePreset,
+    selected: Boolean,
+    darkTheme: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val dotColor = colorFromHex(ThemeTokens.primaryHex(preset, darkTheme))
+    val shape = RoundedCornerShape(11.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) colorScheme.surfaceVariant else Color.Transparent)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
             )
-            .padding(start = 5.dp, end = 5.dp, top = 6.dp, bottom = 6.dp),
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(28.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(primary, lerp(primary, Color(0xFF0A0D1B), 0.5f)),
-                    ),
-                ),
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 4.dp, y = 6.dp)
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(lerp(primary, Color.White, 0.25f))
-                    .border(2.dp, Color.White.copy(alpha = 0.85f), CircleShape),
-            )
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(5.dp)
-                        .size(15.dp)
-                        .clip(CircleShape)
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = lerp(primary, Color(0xFF0A0D1B), 0.25f),
-                        modifier = Modifier.size(10.dp),
-                    )
-                }
-            }
-        }
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(dotColor)
+                .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape),
+        )
         Text(
-            text = presetLabel(preset),
-            color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+            text = preset.label,
+            color = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
         )
     }
@@ -1004,19 +1052,6 @@ private fun themeSettingLabel(setting: ThemeSetting): String = when (setting) {
     ThemeSetting.LIGHT -> "浅色"
     ThemeSetting.DARK -> "深色"
     ThemeSetting.SYSTEM -> "跟随系统"
-}
-
-private fun themeSettingSubtitle(setting: ThemeSetting): String = when (setting) {
-    ThemeSetting.LIGHT -> "当前：浅色"
-    ThemeSetting.DARK -> "当前：深色"
-    ThemeSetting.SYSTEM -> "当前：跟随系统设置"
-}
-
-private fun presetLabel(preset: ThemePreset): String = when (preset) {
-    ThemePreset.INDIGO -> "靛蓝"
-    ThemePreset.VIOLET -> "紫罗兰"
-    ThemePreset.CORAL -> "珊瑚橙"
-    ThemePreset.GOLD -> "黑金"
 }
 
 private fun commonCategorySubtitle(commonCategoryCount: Int, categoryCount: Int): String =

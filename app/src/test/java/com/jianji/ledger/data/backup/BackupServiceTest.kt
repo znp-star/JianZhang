@@ -10,6 +10,7 @@ import com.jianji.ledger.domain.AppSettings
 import com.jianji.ledger.domain.Category
 import com.jianji.ledger.domain.Expense
 import com.jianji.ledger.domain.ExpenseSource
+import com.jianji.ledger.domain.FontSizeSetting
 import com.jianji.ledger.domain.ThemePreset
 import com.jianji.ledger.domain.ThemeSetting
 import com.jianji.ledger.domain.TxnType
@@ -64,7 +65,7 @@ class BackupServiceTest {
 
     private val createdAt = 1_700_000_000_000L
 
-    private fun food() = Category(1L, "food", "餐饮", "#FF8A4C", 0, createdAt)
+    private fun food() = Category(1L, "food", "餐饮", "#C07A4E", 0, createdAt)
 
     private fun exp(
         id: Long,
@@ -126,7 +127,8 @@ class BackupServiceTest {
             ),
             settings = BackupSettings(
                 themeSetting = "LIGHT",
-                themePreset = "violet",
+                themePreset = "slate",
+                fontSize = "large",
                 commonCategoryCount = 6,
                 commonNotes = listOf("午饭"),
                 searchEnabled = true,
@@ -146,7 +148,7 @@ class BackupServiceTest {
             existingCategories = listOf(food()),
             existingExpenses = listOf(exp(1, 500, 1L, "2026-12-25T08:00+08:00", "原记录", ExpenseSource.MANUAL)),
         )
-        val settings = FakeSettingsStore(AppSettings(themePreset = ThemePreset.CORAL, commonCategoryCount = 7))
+        val settings = FakeSettingsStore(AppSettings(themePreset = ThemePreset.PINE, commonCategoryCount = 7))
         val service = BackupService(store, settings, BackupValidator())
         val json = goodBackupJson()
         assertTrue(json.contains("\"source\":\"MANUAL\""))
@@ -163,7 +165,7 @@ class BackupServiceTest {
         assertEquals(listOf(1L), store.expenses.map { it.id })
         assertEquals("原记录", store.expenses.first().note)
         assertEquals(listOf(food()), store.categories)
-        assertEquals(ThemePreset.CORAL, settings.settings.themePreset)
+        assertEquals(ThemePreset.PINE, settings.settings.themePreset)
         assertEquals(0, store.replaceCalls)
         assertEquals(0, settings.replaceCalls)
     }
@@ -179,7 +181,8 @@ class BackupServiceTest {
         assertEquals(listOf("备份记录"), store.expenses.map { it.note })
         assertEquals(9, store.categories.size)
         assertEquals(listOf("food", "transport", "shopping", "daily", "housing", "entertainment", "medical", "social", "other"), store.categories.map { it.builtinKey })
-        assertEquals(ThemePreset.VIOLET, settings.settings.themePreset)
+        assertEquals(ThemePreset.SLATE, settings.settings.themePreset)
+        assertEquals(FontSizeSetting.LARGE, settings.settings.fontSize)
         assertEquals(listOf("午饭"), settings.settings.commonNotes)
 
         store.failNextReplace = true
@@ -190,11 +193,11 @@ class BackupServiceTest {
         assertEquals(replaceCountBefore + 1, store.replaceCalls)
         assertEquals(settingsReplaceCountBefore, settings.replaceCalls)
         assertEquals(listOf("备份记录"), store.expenses.map { it.note })
-        assertEquals(ThemePreset.VIOLET, settings.settings.themePreset)
+        assertEquals(ThemePreset.SLATE, settings.settings.themePreset)
     }
 
     @Test fun restoreAcceptsVoicePendingAndCustomCategoryRecords() = runTest {
-        val custom = BackupCategory(20L, null, "咖啡", "#8B5CF6", -1, createdAt)
+        val custom = BackupCategory(20L, null, "咖啡", "#1F55D6", -1, createdAt)
         val backup = goodBackup().let { b ->
             b.copy(
                 counts = BackupCounts(categories = 10, expenses = 2),
@@ -237,7 +240,7 @@ class BackupServiceTest {
         val service = BackupService(store, settings, BackupValidator())
         assertEquals(RestoreResult.Success, service.restoreJson(goodBackupJson()))
         assertEquals(true, settings.settings.onboardingCompleted)
-        assertEquals(ThemePreset.VIOLET, settings.settings.themePreset)
+        assertEquals(ThemePreset.SLATE, settings.settings.themePreset)
     }
 
     @Test fun validatorRejectsInvalidBackupsWithChineseMessages() {
@@ -261,8 +264,8 @@ class BackupServiceTest {
             "分类名过长" to json.replace("\"name\":\"餐饮\"", "\"name\":\"一二三四五六七八九\""),
             "分类名重复" to json.replace("\"name\":\"交通\"", "\"name\":\"餐饮\""),
             "分类名为待分类" to json.replace("\"name\":\"餐饮\"", "\"name\":\"待分类\""),
-            "颜色非法" to json.replace("\"color\":\"#FF8A4C\"", "\"color\":\"FF8A4C\""),
-            "颜色非法位数" to json.replace("\"color\":\"#FF8A4C\"", "\"color\":\"#FF8A4C1\""),
+            "颜色非法" to json.replace("\"color\":\"#C07A4E\"", "\"color\":\"FF8A4C\""),
+            "颜色非法位数" to json.replace("\"color\":\"#C07A4E\"", "\"color\":\"#C07A4E1\""),
             "金额非正" to json.replace("\"amountCents\":500", "\"amountCents\":0"),
             "退款超过金额" to json.replace("\"refundedCents\":0", "\"refundedCents\":501"),
             "退款为负" to json.replace("\"refundedCents\":0", "\"refundedCents\":-1"),
@@ -273,7 +276,8 @@ class BackupServiceTest {
             "merchant 非空" to json.replaceFirst("\"merchant\":null", "\"merchant\":\"店\""),
             "记录 id 非正" to json.replace("\"id\":1,\"amountCents\":500", "\"id\":0,\"amountCents\":500"),
             "主题设置非法" to json.replace("\"themeSetting\":\"LIGHT\"", "\"themeSetting\":\"NEON\""),
-            "主题预设非法" to json.replace("\"themePreset\":\"violet\"", "\"themePreset\":\"blue\""),
+            "主题预设非法" to json.replace("\"themePreset\":\"slate\"", "\"themePreset\":\"blue\""),
+            "字号设置非法" to json.replace("\"fontSize\":\"large\"", "\"fontSize\":\"huge\""),
             "常用分类数量过小" to json.replace("\"commonCategoryCount\":6", "\"commonCategoryCount\":2"),
             "常用分类数量过大" to json.replace("\"commonCategoryCount\":6", "\"commonCategoryCount\":10"),
             "常用备注过多" to json.replace("\"commonNotes\":[\"午饭\"]", "\"commonNotes\":[" + (1..11).joinToString(",") { "\"n$it\"" } + "]"),
@@ -294,7 +298,7 @@ class BackupServiceTest {
     @Test fun exportJsonProducesValidBackupWithCountsAndSettings() = runTest {
         val categories = backupCategories().map { c ->
             Category(c.id, c.builtinKey, c.name, c.color, c.sortOrder, c.createdAt)
-        } + Category(20L, null, "咖啡", "#8B5CF6", -1, createdAt)
+        } + Category(20L, null, "咖啡", "#1F55D6", -1, createdAt)
         val expenses = listOf(
             exp(7, 1234, 20L, "2026-12-25T08:12+08:00", "拿铁", ExpenseSource.MANUAL, refundedCents = 34),
             exp(8, 800, null, "2026-12-24T09:00+08:00", null, ExpenseSource.VOICE),
@@ -303,7 +307,8 @@ class BackupServiceTest {
         val settings = FakeSettingsStore(
             AppSettings(
                 themeSetting = ThemeSetting.DARK,
-                themePreset = ThemePreset.VIOLET,
+                themePreset = ThemePreset.SLATE,
+                fontSize = FontSizeSetting.LARGE,
                 commonCategoryCount = 5,
                 commonNotes = listOf("午饭", "晚饭"),
                 searchEnabled = false,
@@ -322,7 +327,8 @@ class BackupServiceTest {
         assertTrue(exported.contains("\"counts\": {"))
         assertTrue(exported.contains("\"categories\": 10"))
         assertTrue(exported.contains("\"themeSetting\": \"DARK\""))
-        assertTrue(exported.contains("\"themePreset\": \"violet\""))
+        assertTrue(exported.contains("\"themePreset\": \"slate\""))
+        assertTrue(exported.contains("\"fontSize\": \"large\""))
         assertTrue(exported.contains("\"commonNotes\": ["))
         assertTrue(exported.contains("\n")) // prettyPrint 输出多行
         assertTrue(!exported.contains("onboardingCompleted"))
@@ -337,7 +343,8 @@ class BackupServiceTest {
         assertEquals(listOf(7L, 8L), backup.payload.expenses.map { it.id })
         assertEquals("VOICE", backup.payload.expenses.first { it.id == 8L }.source)
         assertEquals(null, backup.payload.expenses.first { it.id == 8L }.categoryId)
-        assertEquals("violet", backup.payload.settings.themePreset)
+        assertEquals("slate", backup.payload.settings.themePreset)
+        assertEquals("large", backup.payload.settings.fontSize)
         assertEquals("DARK", backup.payload.settings.themeSetting)
         assertEquals(5, backup.payload.settings.commonCategoryCount)
         assertEquals(listOf("午饭", "晚饭"), backup.payload.settings.commonNotes)
@@ -397,7 +404,7 @@ class BackupServiceTest {
             assertEquals(ExpenseSource.MANUAL, restoredExps.first().source)
             assertEquals(TxnType.PAYMENT, restoredExps.first().txnType)
             assertEquals(1L, restoredExps.first().categoryId)
-            assertEquals(ThemePreset.VIOLET, settings.settings.themePreset)
+            assertEquals(ThemePreset.SLATE, settings.settings.themePreset)
 
             // 再次导出应与恢复的数据一致
             val exported = service.exportJson("1.0.0")
@@ -409,6 +416,23 @@ class BackupServiceTest {
             assertEquals("备份记录", backup.payload.expenses.first().note)
             assertEquals(backupCategories().map { it.id }, backup.payload.categories.map { it.id })
             assertEquals(originalCategories.size, restoredCats.size)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test fun roomBackupStoreNormalizesLegacyCategoryColorsOnRestore() = runTest {
+        val db = openDatabase()
+        try {
+            val store = RoomBackupStore(db)
+            val legacy = listOf(
+                Category(1L, "food", "餐饮", "#FF8A4C", 0, 1L),
+                Category(20L, null, "咖啡", "#8B5CF6", -1, 1L),
+                Category(21L, null, "手选", "#123456", -2, 1L),
+            )
+            store.replaceAll(legacy, emptyList())
+            val restored = store.readAll().first
+            assertEquals(listOf("#123456", "#8578BE", "#C07A4E"), restored.map { it.colorHex })
         } finally {
             db.close()
         }

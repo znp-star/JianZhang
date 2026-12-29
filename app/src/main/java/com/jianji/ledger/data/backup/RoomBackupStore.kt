@@ -32,13 +32,14 @@ class RoomBackupStore(
             db.categoryDao().getAll().forEach { existing -> db.categoryDao().deleteById(existing.id) }
 
             // 保留原 id 插入分类，保证记录中的 categoryId 仍能正确关联。
+            // 旧版备份里的高饱和分类色在恢复时也映射到 v0.4 低饱和色板，未知颜色原样保留。
             categories.forEach { category ->
                 db.categoryDao().insert(
                     CategoryEntity(
                         id = category.id,
                         builtinKey = category.builtinKey,
                         name = category.name,
-                        color = category.colorHex,
+                        color = AppDatabase.LEGACY_CATEGORY_COLORS[category.colorHex] ?: category.colorHex,
                         sortOrder = category.sortOrder,
                         createdAt = category.createdAt,
                     ),

@@ -19,8 +19,8 @@ class StatsUiStateTest {
     private val foodId = 1L
     private val transportId = 2L
     private val cats = listOf(
-        Category(foodId, "food", "餐饮", "#FF8A4C", 0, 1),
-        Category(transportId, "transport", "交通", "#3B9EF6", 1, 1),
+        Category(foodId, "food", "餐饮", "#C07A4E", 0, 1),
+        Category(transportId, "transport", "交通", "#4E80BE", 1, 1),
     )
 
     private fun exp(

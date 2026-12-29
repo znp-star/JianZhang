@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jianji.ledger.ui.components.colorFromHex
+import com.jianji.ledger.ui.theme.LocalThemePalette
 
 /** 隐私与权限说明五条信息块（文案来自 v1 规划与原型）。 */
 private val PRIVACY_BLOCKS: List<Pair<String, String>> = listOf(
@@ -60,12 +62,13 @@ private const val PRIVACY_FOOTNOTE =
 @Composable
 fun PrivacySheet(onDismiss: () -> Unit) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colorScheme.surface,
+        containerColor = colorFromHex(palette.sheetBackgroundHex),
     ) {
         Column(
             modifier = Modifier

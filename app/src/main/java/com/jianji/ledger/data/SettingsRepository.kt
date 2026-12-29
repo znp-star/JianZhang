@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.jianji.ledger.domain.AppSettings
+import com.jianji.ledger.domain.FontSizeSetting
 import com.jianji.ledger.domain.ThemePreset
 import com.jianji.ledger.domain.ThemeSetting
 import java.io.IOException
@@ -36,6 +37,10 @@ class SettingsRepository(
 
     suspend fun setThemePreset(v: ThemePreset) {
         dataStore.edit { prefs -> prefs[KEY_THEME_PRESET] = v.storageValue }
+    }
+
+    suspend fun setFontSize(v: FontSizeSetting) {
+        dataStore.edit { prefs -> prefs[KEY_FONT_SIZE] = v.storageValue }
     }
 
     suspend fun setCommonCategoryCount(n: Int) {
@@ -82,6 +87,7 @@ class SettingsRepository(
         dataStore.edit { prefs ->
             prefs[KEY_THEME_SETTING] = settings.themeSetting.name
             prefs[KEY_THEME_PRESET] = settings.themePreset.storageValue
+            prefs[KEY_FONT_SIZE] = settings.fontSize.storageValue
             prefs[KEY_COMMON_CATEGORY_COUNT] = settings.commonCategoryCount
             prefs[KEY_COMMON_NOTES] = encodeNotes(settings.commonNotes.take(CommonNotes.MAX))
             prefs[KEY_SEARCH_ENABLED] = settings.searchEnabled
@@ -101,6 +107,11 @@ class SettingsRepository(
                 ThemePreset.entries.firstOrNull { it.storageValue == raw || it.name == raw }
             }
         }.getOrNull() ?: defaults.themePreset
+        val fontSize = runCatching {
+            prefs[KEY_FONT_SIZE]?.let { raw ->
+                FontSizeSetting.entries.firstOrNull { it.storageValue == raw || it.name == raw }
+            }
+        }.getOrNull() ?: defaults.fontSize
         val commonCategoryCount = runCatching {
             prefs[KEY_COMMON_CATEGORY_COUNT]
         }.getOrNull()?.takeIf { it in COMMON_CATEGORY_COUNT_RANGE } ?: defaults.commonCategoryCount
@@ -122,6 +133,7 @@ class SettingsRepository(
         return AppSettings(
             themeSetting = themeSetting,
             themePreset = themePreset,
+            fontSize = fontSize,
             commonCategoryCount = commonCategoryCount,
             commonNotes = commonNotes,
             searchEnabled = searchEnabled,
@@ -148,6 +160,7 @@ class SettingsRepository(
 
         private val KEY_THEME_SETTING = stringPreferencesKey("theme_setting")
         private val KEY_THEME_PRESET = stringPreferencesKey("theme_preset")
+        private val KEY_FONT_SIZE = stringPreferencesKey("font_size")
         private val KEY_COMMON_CATEGORY_COUNT = intPreferencesKey("common_category_count")
         private val KEY_COMMON_NOTES = stringPreferencesKey("common_notes")
         private val KEY_SEARCH_ENABLED = booleanPreferencesKey("search_enabled")

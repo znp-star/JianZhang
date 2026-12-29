@@ -91,7 +91,7 @@ class CategoryManageViewModelTest {
         assertEquals("已有同名分类「交通」", vm.rename(foodId, "交通"))
         assertEquals("“待分类”是系统项，不能用作分类名", vm.rename(foodId, "待分类"))
         assertNull(vm.rename(foodId, "吃饭"))
-        assertNull(vm.create("咖啡", "#8B5CF6"))
+        assertNull(vm.create("咖啡", "#1F55D6"))
         val rows = vm.rows.first()
         assertEquals("咖啡", rows.first().name)
         assertFalse(rows.first().builtin)
@@ -137,7 +137,7 @@ class CategoryManageViewModelTest {
         val renamed = vm.rows.first().first { it.id == foodId }
         assertEquals("吃饭", renamed.name)
         assertTrue(renamed.builtin)
-        assertEquals("#FF8A4C", renamed.colorHex)
+        assertEquals("#C07A4E", renamed.colorHex)
         assertEquals("吃饭", categoryRepo.observeAll().first().first { it.id == foodId }.name)
     }
 
@@ -146,19 +146,19 @@ class CategoryManageViewModelTest {
         val vm = newVm()
         vm.awaitRows { it.size == 9 }
 
-        assertEquals("请输入分类名称", vm.create("  ", "#8B5CF6"))
-        assertEquals("分类名称最多 8 个字", vm.create("一二三四五六七八九", "#8B5CF6"))
-        assertEquals("“待分类”是系统项，不能用作分类名", vm.create("待分类", "#8B5CF6"))
-        assertEquals("已有同名分类「餐饮」", vm.create(" 餐饮 ", "#8B5CF6"))
+        assertEquals("请输入分类名称", vm.create("  ", "#1F55D6"))
+        assertEquals("分类名称最多 8 个字", vm.create("一二三四五六七八九", "#1F55D6"))
+        assertEquals("“待分类”是系统项，不能用作分类名", vm.create("待分类", "#1F55D6"))
+        assertEquals("已有同名分类「餐饮」", vm.create(" 餐饮 ", "#1F55D6"))
         assertEquals("请选择有效的分类颜色", vm.create("咖啡", "#000000"))
         assertEquals(9, vm.rows.first().size)
 
-        assertNull(vm.create(" 咖啡 ", "#8B5CF6"))
+        assertNull(vm.create(" 咖啡 ", "#1F55D6"))
         val rows = vm.rows.first()
         assertEquals(10, rows.size)
         val created = rows.first()
         assertEquals("咖啡", created.name)
-        assertEquals("#8B5CF6", created.colorHex)
+        assertEquals("#1F55D6", created.colorHex)
         assertFalse(created.builtin)
         assertEquals(0, created.monthCount)
         assertEquals(created.id, categoryRepo.observeAll().first().first().id)
@@ -168,7 +168,7 @@ class CategoryManageViewModelTest {
     fun monthCountCountsOnlyCurrentMonthNonPendingRecordsInZone() = runTest {
         val vm = newVm(today = LocalDate.of(2026, 12, 25))
         vm.awaitRows { it.size == 9 }
-        assertNull(vm.create("咖啡", "#8B5CF6"))
+        assertNull(vm.create("咖啡", "#1F55D6"))
         val customId = vm.rows.first().first().id
 
         // 上海时间 2026-12-01 00:30（UTC 仍是 11-30）：应计入 2026-12
@@ -203,7 +203,7 @@ class CategoryManageViewModelTest {
     fun deleteCustomMigratesExpensesToOtherAndClearsOnlyItsRules() = runTest {
         val vm = newVm()
         vm.awaitRows { it.size == 9 }
-        assertNull(vm.create("咖啡", "#8B5CF6"))
+        assertNull(vm.create("咖啡", "#1F55D6"))
         val customId = vm.rows.first().first().id
         val customExpenseId = expenseRepo.addManual(1200, customId, occurredAt(2026, 12, 20), "拿铁")
         expenseRepo.addManual(500, otherId, occurredAt(2026, 12, 21), null)
@@ -271,7 +271,7 @@ class CategoryManageViewModelTest {
         assertEquals(reversed, vm.rows.first().map { it.id })
 
         // 新增分类仍排最前：仓库把新分类的 sortOrder 设为当前最小值 - 1（即 -1）。
-        assertNull(vm.create("咖啡", "#8B5CF6"))
+        assertNull(vm.create("咖啡", "#1F55D6"))
         val idsAfterCreate = vm.rows.first().map { it.id }
         assertEquals(10, idsAfterCreate.size)
         assertEquals("咖啡", vm.rows.first().first().name)

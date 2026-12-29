@@ -5,28 +5,42 @@
 const TODAY = '2026-12-25';
 const MONTHS = ['2026-12', '2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06', '2026-05', '2026-04', '2026-03', '2026-02', '2026-01'];
 
+// 分类色只用于占比图 / 图例等需要区分的数据可视化，统一低饱和；列表图标走中性蓝灰
 const CATS = {
-  food: { name: '餐饮', color: '#FF8A4C', icon: 'i-food' },
-  transport: { name: '交通', color: '#3B9EF6', icon: 'i-transport' },
-  shopping: { name: '购物', color: '#A78BFA', icon: 'i-shopping' },
-  daily: { name: '日用', color: '#2BC7D6', icon: 'i-daily' },
-  housing: { name: '居住', color: '#6774FF', icon: 'i-housing' },
-  entertainment: { name: '娱乐', color: '#F472B6', icon: 'i-ent' },
-  medical: { name: '医疗', color: '#F43F5E', icon: 'i-medical' },
-  social: { name: '人情', color: '#F4B63F', icon: 'i-social' },
-  other: { name: '其他', color: '#94A3B8', icon: 'i-other' },
-  pending: { name: '待分类', color: '#F97316', icon: 'i-pending' }
+  food: { name: '餐饮', color: '#C07A4E', icon: 'i-food' },
+  transport: { name: '交通', color: '#4E80BE', icon: 'i-transport' },
+  shopping: { name: '购物', color: '#8578BE', icon: 'i-shopping' },
+  daily: { name: '日用', color: '#4B9A99', icon: 'i-daily' },
+  housing: { name: '居住', color: '#1F55D6', icon: 'i-housing' },
+  entertainment: { name: '娱乐', color: '#B76D8C', icon: 'i-ent' },
+  medical: { name: '医疗', color: '#BE6161', icon: 'i-medical' },
+  social: { name: '人情', color: '#C29A3E', icon: 'i-social' },
+  other: { name: '其他', color: '#8B97A9', icon: 'i-other' },
+  pending: { name: '待分类', color: '#D08A1E', icon: 'i-pending' }
 };
 const CAT_KEYS = ['food', 'transport', 'shopping', 'daily', 'housing', 'entertainment', 'medical', 'social', 'other'];
 // 记一笔默认展示前 N 个“常用分类”，N 可在「设置 → 记一笔常用分类」调整（3–9）
 const COMMON_CAT_OPTIONS = [3, 4, 5, 6, 7, 8, 9];
 
-// 预设主题（配合 浅色 / 深色 / 跟随系统 使用，可随时切换）
+// 4 套主题（配合 浅色 / 深色 / 跟随系统 使用，可随时切换）
+// 只替换强调色（背景统一雾蓝），均为低饱和配色；默认「岩蓝」继承 :root 的钴蓝
 const THEME_PRESETS = [
-  { id: 'indigo', name: '靛蓝', preview: ['#20285A', '#6C79FF'], chart: '#6774FF', social: '#F4B63F' },
-  { id: 'violet', name: '紫罗兰', preview: ['#241A5C', '#7C5CFF'], chart: '#7C5CFF', social: '#F4B63F' },
-  { id: 'coral', name: '珊瑚橙', preview: ['#3A1B15', '#F0644B'], chart: '#F0644B', social: '#F2B84B' },
-  { id: 'gold', name: '黑金', preview: ['#14120D', '#B89645'], chart: '#D9B767', social: '#C08457' }
+  { id: 'rock', name: '岩蓝', primary: '#1F55D6', dark: '#7AA2FF', chart: '#1F55D6', social: '#C29A3E' },
+  { id: 'slate', name: '石墨', primary: '#4A5568', dark: '#A9B6CC', chart: '#4A5568', social: '#B08A4E' },
+  { id: 'pine', name: '松雾', primary: '#3E6B5E', dark: '#7FB8A8', chart: '#3E6B5E', social: '#C29A3E' },
+  { id: 'mono', name: '黑白', primary: '#2F3338', dark: '#D0D5DD', chart: '#2F3338', social: '#A68A5B' }
+];
+// 外观模式（三张大卡）
+const MODE_OPTIONS = [
+  ['light', '浅色', 'i-sun'],
+  ['dark', '深色', 'i-moon'],
+  ['system', '跟随系统', 'i-auto']
+];
+// 字号三档：只缩放手机内文字（通过 .phone[data-font] 上的 --fs 变量生效）
+const FONT_SIZE_OPTIONS = [
+  ['small', '小'],
+  ['normal', '标准'],
+  ['large', '大']
 ];
 
 let _id = 1;
@@ -115,7 +129,7 @@ const SEED_HISTORY = [];
 })();
 
 let nextCustomCatId = 1;
-const CAT_COLOR_CHOICES = ['#FF8A4C', '#3B9EF6', '#A78BFA', '#2BC7D6', '#F472B6', '#F43F5E', '#F4B63F', '#94A3B8', '#8B5CF6'];
+const CAT_COLOR_CHOICES = ['#C07A4E', '#4E80BE', '#8578BE', '#4B9A99', '#B76D8C', '#BE6161', '#C29A3E', '#8B97A9', '#1F55D6'];
 
 function commonCatOptions() {
   const opts = [3, 4, 5, 6, 7, 8, 9];
@@ -134,20 +148,21 @@ let rules = [
 let nextRuleId = 10;
 
 const SEED_LOGS = [
-  { time: '12-25 08:12:05', title: '微信 · 支付成功页：支付成功 ¥19.90 · 瑞幸咖啡', tags: [{ t: '已记入 · 餐饮', c: 'ok' }, { t: '无障碍', c: 'info' }, { t: '有单号', c: 'refund' }], color: '#6774FF' },
-  { time: '12-25 07:45:32', title: '微信 · 通知：已支付 ¥4.00 · 地铁', tags: [{ t: '已记入 · 交通', c: 'ok' }, { t: '通知', c: 'info' }, { t: '无单号', c: 'warn' }], color: '#5B9DF9' },
-  { time: '12-24 18:02:11', title: '微信 · 红包详情页：红包金额 ¥200.00', tags: [{ t: '待分类', c: 'warn' }, { t: '无障碍', c: 'info' }], color: '#F59E0B' },
-  { time: '12-24 12:05:40', title: '微信 · 转账详情页：转账给 房东张 ¥2800.00', tags: [{ t: '已记入 · 居住', c: 'ok' }, { t: '规则：房东张', c: 'refund' }], color: '#6774FF' },
-  { time: '12-24 09:20:07', title: '微信 · 支付成功页：盒马鲜生 ¥86.30', tags: [{ t: '去重合并', c: 'grey' }, { t: '与通知同笔', c: 'grey' }], color: '#94A3B8' },
-  { time: '12-23 22:10:02', title: '诊断 · 聊天页已跳过（不保存文字）', tags: [{ t: '原因：chat', c: 'grey' }, { t: '文本 12 条', c: 'grey' }], color: '#94A3B8' },
-  { time: '12-23 21:18:44', title: '微信 · 支付成功页：支付成功 ¥26.40 · 滴滴出行', tags: [{ t: '已记入 · 交通', c: 'ok' }, { t: '无障碍', c: 'info' }], color: '#4F5DFF' }
+  { time: '12-25 08:12:05', title: '微信 · 支付成功页：支付成功 ¥19.90 · 瑞幸咖啡', tags: [{ t: '已记入 · 餐饮', c: 'ok' }, { t: '无障碍', c: 'info' }, { t: '有单号', c: 'refund' }], color: '#1F55D6' },
+  { time: '12-25 07:45:32', title: '微信 · 通知：已支付 ¥4.00 · 地铁', tags: [{ t: '已记入 · 交通', c: 'ok' }, { t: '通知', c: 'info' }, { t: '无单号', c: 'warn' }], color: '#4E80BE' },
+  { time: '12-24 18:02:11', title: '微信 · 红包详情页：红包金额 ¥200.00', tags: [{ t: '待分类', c: 'warn' }, { t: '无障碍', c: 'info' }], color: '#E3A21A' },
+  { time: '12-24 12:05:40', title: '微信 · 转账详情页：转账给 房东张 ¥2800.00', tags: [{ t: '已记入 · 居住', c: 'ok' }, { t: '规则：房东张', c: 'refund' }], color: '#1F55D6' },
+  { time: '12-24 09:20:07', title: '微信 · 支付成功页：盒马鲜生 ¥86.30', tags: [{ t: '去重合并', c: 'grey' }, { t: '与通知同笔', c: 'grey' }], color: '#8B97A9' },
+  { time: '12-23 22:10:02', title: '诊断 · 聊天页已跳过（不保存文字）', tags: [{ t: '原因：chat', c: 'grey' }, { t: '文本 12 条', c: 'grey' }], color: '#8B97A9' },
+  { time: '12-23 21:18:44', title: '微信 · 支付成功页：支付成功 ¥26.40 · 滴滴出行', tags: [{ t: '已记入 · 交通', c: 'ok' }, { t: '无障碍', c: 'info' }], color: '#1F55D6' }
 ];
 
 const state = {
   screen: 'home',
   theme: 'light',
   themeSetting: 'light',
-  themePreset: 'indigo',
+  themePreset: 'rock',
+  fontSize: 'normal',
   monthIdx: 0,
   records: SEED_HISTORY.concat(SEED_DEC, SEED_NOV),
   trendPeriod: 'month',
@@ -274,26 +289,29 @@ function applyEffectiveTheme() {
   const td = document.getElementById('themeDark');
   if (tl) tl.classList.toggle('active', theme === 'light');
   if (td) td.classList.toggle('active', theme === 'dark');
-  document.querySelectorAll('.theme-seg-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.themeOpt === setting);
+  document.querySelectorAll('.mode-card').forEach(btn => {
+    const on = btn.dataset.modeOpt === setting;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
 }
-// 侧栏日间 / 夜间切换（也会同步到 App 内「设置 → 主题外观」）
+// 侧栏日间 / 夜间切换（也会同步到 App 内「设置 → 外观」）
 function setTheme(theme) {
   state.themeSetting = theme === 'dark' ? 'dark' : 'light';
   applyEffectiveTheme();
   if (document.getElementById('screen-settings')) renderSettings();
 }
 function setThemeSetting(value) {
+  if (!MODE_OPTIONS.some(o => o[0] === value)) return;
   state.themeSetting = value;
   applyEffectiveTheme();
   renderSettings();
-  showToast('主题已切换：' + ({ light: '浅色', dark: '深色', system: '跟随系统' })[value]);
+  showToast('外观已切换：' + ({ light: '浅色', dark: '深色', system: '跟随系统' })[value]);
 }
 function applyThemePreset() {
-  const preset = THEME_PRESETS.find(p => p.id === (state.themePreset || 'indigo')) || THEME_PRESETS[0];
+  const preset = THEME_PRESETS.find(p => p.id === (state.themePreset || 'rock')) || THEME_PRESETS[0];
   document.documentElement.dataset.themePreset = preset.id;
-  // 环形占比图里的主分类色跟随预设颜色
+  // 环形占比图里的主分类色跟随主题颜色
   CATS.housing.color = preset.chart;
   CATS.social.color = preset.social;
 }
@@ -304,6 +322,23 @@ function setThemePreset(id) {
   applyThemePreset();
   renderAll();
   showToast('已切换主题：' + preset.name);
+}
+function applyFontSize() {
+  const size = state.fontSize || 'normal';
+  const phone = document.getElementById('phone');
+  if (phone) phone.dataset.font = size;
+  document.querySelectorAll('.font-seg-btn').forEach(btn => {
+    const on = btn.dataset.fontOpt === size;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function setFontSize(value) {
+  const opt = FONT_SIZE_OPTIONS.find(o => o[0] === value);
+  if (!opt) return;
+  state.fontSize = value;
+  applyFontSize();
+  showToast('字号已切换：' + opt[1]);
 }
 
 function go(screen) {
@@ -397,7 +432,8 @@ function runConfirm() {
 /* ============================== 渲染：首页 ============================== */
 function catIconHtml(catKey, cls) {
   const c = CATS[catKey] || CATS.pending;
-  return '<span class="' + (cls || 'cat-ico') + '" style="background:' + c.color + '20;color:' + c.color + '"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>';
+  const pendingCls = (catKey || 'pending') === 'pending' ? ' pending' : '';
+  return '<span class="' + (cls || 'cat-ico') + pendingCls + '"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>';
 }
 
 function recordRowHtml(r, opts) {
@@ -415,7 +451,7 @@ function recordRowHtml(r, opts) {
     amtHtml = fmt(net) + (partial ? '<small>已退 ' + fmt(refunded) + '</small>' : '');
   }
 
-  let meta = '<span style="color:' + c.color + ';font-weight:700">' + c.name + '</span>';
+  let meta = '<span class="rec-cat' + (r.cat ? '' : ' pending') + '">' + c.name + '</span>';
   if (r.type !== 'PAYMENT') meta += '<span class="dot"></span><span>' + txnLabel(r) + '</span>';
   meta += '<span class="dot"></span><span>' + esc(r.time) + '</span>';
 
@@ -432,7 +468,7 @@ function recordRowHtml(r, opts) {
     meta += '<span class="dot"></span><span>' + Number(parts[1]) + '月' + Number(parts[2]) + '日</span>';
   }
   const rowCls = 'rec-row' + (!r.cat ? ' pending' : '');
-  const inner = '<span class="rec-ico" style="background:' + c.color + '20;color:' + c.color + '"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' +
+  const inner = '<span class="rec-ico' + (r.cat ? '' : ' pending') + '"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' +
     '<span class="rec-main"><span class="rec-name">' + esc(displayName(r)) + '</span>' +
     '<span class="rec-meta">' + meta + '</span>' +
     (pills ? '<span class="rec-meta" style="margin-top:3px">' + pills + '</span>' : '') +
@@ -527,7 +563,7 @@ function renderHome() {
   const pendingHtml = pendingRecs.length ? (
     '<div class="pending-banner">' +
       '<span class="pending-ico"><svg class="icon"><use href="#i-pending"/></svg></span>' +
-      '<span class="pending-main"><strong>' + pendingRecs.length + ' 笔待分类 · ' + fmt(s.pending) + '</strong>' +
+      '<span class="pending-main"><strong>' + pendingRecs.length + ' 笔待分类 · <em>' + fmt(s.pending) + '</em></strong>' +
       '<span>' + pendingRecs.map(r => esc(displayName(r))).join('、') + '</span></span>' +
       '<button class="mini-amber-btn" onclick="openPendingPicker()">去分类</button></div>'
   ) : '';
@@ -535,6 +571,7 @@ function renderHome() {
   const idx = state.monthIdx;
   const canPrev = idx < MONTHS.length - 1;
   const canNext = idx > 0;
+  const activeDays = new Set(recs.filter(r => netOf(r) > 0).map(r => r.date)).size;
   const filterChip = state.filterCat ? (
     '<span class="filter-chip">仅看：' + CATS[state.filterCat].name +
     '<button onclick="toggleFilter(null)" aria-label="清除筛选"><svg class="icon"><use href="#i-x"/></svg></button></span>'
@@ -557,7 +594,8 @@ function renderHome() {
       '<div class="hero-amount"><span class="cur">¥</span>' + (Math.round(s.total * 100) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div>' +
       '<div class="hero-sub">' + (s.pending > 0 ? '含待分类 ' + fmt(s.pending) + ' · 只统计本月支出' : '只统计本月支出记录') + '</div>' +
       '<div class="hero-chips">' +
-        '<div class="hero-chip"><span>消费</span><strong>' + fmt(s.total) + '</strong></div>' +
+        '<div class="hero-chip"><span>支出笔数</span><strong>' + recs.length + ' 笔</strong></div>' +
+        '<div class="hero-chip"><span>有支出天数</span><strong>' + activeDays + ' 天</strong></div>' +
       '</div>' +
     '</section>' +
     pendingHtml +
@@ -686,7 +724,7 @@ function buildTrendCardHtml() {
   const f = n => n.toFixed(1);
   let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (data.unit === '周' ? '周' : data.unit === '年' ? '年' : '月') + '度消费趋势折线图">' +
     '<defs><linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="var(--primary)" stop-opacity="0.24"/>' +
+      '<stop offset="0%" stop-color="var(--primary)" stop-opacity="0.16"/>' +
       '<stop offset="100%" stop-color="var(--primary)" stop-opacity="0"/>' +
     '</linearGradient></defs>';
   [0, yMax / 2, yMax].forEach(tick => {
@@ -695,7 +733,7 @@ function buildTrendCardHtml() {
     svg += '<text x="' + (L - 6) + '" y="' + f(gy + 3) + '" text-anchor="end" font-size="9" fill="var(--muted)">' + (tick === 0 ? '0' : shortMoney(tick)) + '</text>';
   });
   svg += '<path d="' + areaPath + '" fill="url(#trendGrad)"/>';
-  svg += '<path d="' + linePath + '" fill="none" stroke="var(--primary)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  svg += '<path d="' + linePath + '" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
 
   coords.forEach(c => {
     svg += '<text x="' + f(c.x) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="9.5" fill="var(--muted)">' + esc(c.label) + '</text>';
@@ -705,8 +743,8 @@ function buildTrendCardHtml() {
   coords.forEach((c, i) => {
     const isMax = i === maxIdx, isMin = i === minIdx, isSel = sel === i;
     const color = isMax ? 'var(--amber)' : isMin ? 'var(--primary-deep)' : 'var(--primary)';
-    const r = isSel ? 5.5 : (isMax || isMin ? 5 : 4);
-    svg += '<circle cx="' + f(c.x) + '" cy="' + f(c.y) + '" r="' + r + '" fill="var(--surface)" stroke="' + color + '" stroke-width="' + (isSel ? 3 : 2.2) + '"/>';
+    const r = isSel ? 5 : (isMax || isMin ? 4.5 : 3.2);
+    svg += '<circle cx="' + f(c.x) + '" cy="' + f(c.y) + '" r="' + r + '" fill="var(--donut-hole)" stroke="' + color + '" stroke-width="' + (isSel ? 2.6 : 1.8) + '"/>';
     if ((isMax || isMin) && !isSel) {
       const tag = (isMax ? '最高 ' : '最低 ') + shortMoney(c.value);
       const ly = Math.max(11, c.y - 11);
@@ -857,7 +895,7 @@ function buildCalendarCardHtml(ctx, data) {
     const has = !!byDay[ds];
     const sel = state.calSelected === ds;
     const today = ds === TODAY;
-    const alpha = has ? Math.round(t > 0 ? 8 + 20 * Math.pow(t / maxT, 0.7) : 6) : 0;
+    const alpha = has ? Math.round(t > 0 ? 6 + 16 * Math.pow(t / maxT, 0.7) : 5) : 0;
     const amt = has ? (t > 0 ? '¥' + shortAmount(t) : '¥0') : '';
     const cls = 'cal-cell' + (has ? ' has' : '') + (sel ? ' selected' : '') + (today ? ' today' : '');
     const style = has ? ' style="--alpha:' + alpha + '%"' : '';
@@ -880,7 +918,7 @@ function buildCalendarCardHtml(ctx, data) {
     '</div>' +
     '<div class="weekdays" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>' +
     '<div class="cal-grid" role="grid" aria-label="' + y + '年' + m + '月支出日历">' + cells + '</div>' +
-    '<div class="cal-legend"><span class="cal-scale" aria-hidden="true"><i style="--p:8%"></i><i style="--p:16%"></i><i style="--p:28%"></i></span><span>色块越深，当天支出越多；金额已扣退款、含待分类</span></div>' +
+    '<div class="cal-legend"><span class="cal-scale" aria-hidden="true"><i style="--p:6%"></i><i style="--p:13%"></i><i style="--p:22%"></i></span><span>色块越深，当天支出越多；金额已扣退款、含待分类</span></div>' +
   '</section>';
 }
 function buildCalendarDetailHtml(ctx, data) {
@@ -936,8 +974,8 @@ function renderAuto() {
     '</div>' +
     '<section class="card" style="margin-top:0;text-align:center;padding:26px 18px 22px">' +
       '<span class="empty-ico" style="width:56px;height:56px;border-radius:18px;margin:0 auto 12px"><svg class="icon" style="width:26px;height:26px"><use href="#i-bolt"/></svg></span>' +
-      '<h2 style="margin:0 0 6px;font-size:16px;font-weight:800">自动记账将在后续版本开放</h2>' +
-      '<p style="margin:0;font-size:12px;line-height:1.75;color:var(--muted)">当前版本只做手动记一笔与离线语音记一笔：不读取微信、支付宝或其他应用的页面与通知，也不需要无障碍、通知使用权等权限。账本、分类、统计、搜索、备份与更新均可正常使用。</p>' +
+      '<h2 style="margin:0 0 6px;font-size:calc(16px * var(--fs));font-weight:800">自动记账将在后续版本开放</h2>' +
+      '<p style="margin:0;font-size:calc(12px * var(--fs));line-height:1.75;color:var(--muted)">当前版本只做手动记一笔与离线语音记一笔：不读取微信、支付宝或其他应用的页面与通知，也不需要无障碍、通知使用权等权限。账本、分类、统计、搜索、备份与更新均可正常使用。</p>' +
       '<div class="sheet-actions" style="margin-top:14px"><button type="button" class="btn btn-primary btn-block" onclick="openAddSheet()"><svg class="icon"><use href="#i-plus"/></svg>记一笔</button></div>' +
     '</section>' +
     '<section class="card">' +
@@ -987,6 +1025,7 @@ function setAuditFilter(k) {
 
 /* ============================== 渲染：设置 ============================== */
 function renderSettings() {
+  const currentPreset = THEME_PRESETS.find(p => p.id === (state.themePreset || 'rock')) || THEME_PRESETS[0];
   document.getElementById('screen-settings').innerHTML =
     '<div class="me-card">' +
       '<div class="me-top"><span class="me-logo">¥</span><div><h2>简账</h2><p>只记支出 · 数据只存在这台手机</p></div></div>' +
@@ -998,25 +1037,29 @@ function renderSettings() {
     '</div>' +
 
     '<div class="group-label">外观</div>' +
-    '<div class="card" style="margin-top:0">' +
-      '<div class="theme-head">' +
-        '<span class="row-ico green"><svg class="icon"><use href="#i-spark"/></svg></span>' +
-        '<span class="switch-main"><strong>主题外观</strong><span>' + ({ light: '当前：浅色', dark: '当前：深色', system: '当前：跟随系统设置' })[state.themeSetting || 'light'] + '</span></span>' +
+    '<div class="mode-grid" role="group" aria-label="外观模式">' +
+      MODE_OPTIONS.map(([val, label, icon]) => {
+        const active = (state.themeSetting || 'light') === val;
+        return '<button type="button" class="mode-card' + (active ? ' active' : '') + (val === 'light' ? ' is-light' : '') + '" data-mode-opt="' + val + '" onclick="setThemeSetting(\'' + val + '\')" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+          '<svg class="icon" aria-hidden="true"><use href="#' + icon + '"/></svg><span>' + label + '</span></button>';
+      }).join('') +
+    '</div>' +
+    '<div class="card appearance-card">' +
+      '<div class="ap-row"><span class="ap-label">字号</span><span class="ap-aa" aria-hidden="true">Aa</span></div>' +
+      '<div class="seg font-seg" role="group" aria-label="字号">' +
+        FONT_SIZE_OPTIONS.map(([val, label]) => {
+          const active = (state.fontSize || 'normal') === val;
+          return '<button type="button" class="seg-btn font-seg-btn' + (active ? ' active' : '') + '" data-font-opt="' + val + '" onclick="setFontSize(\'' + val + '\')" aria-pressed="' + (active ? 'true' : 'false') + '">' + label + '</button>';
+        }).join('') +
       '</div>' +
-      '<div class="seg theme-seg" role="group" aria-label="主题外观">' +
-        [['light', '浅色'], ['dark', '深色'], ['system', '跟随系统']].map(([val, label]) =>
-          '<button type="button" class="seg-btn theme-seg-btn' + ((state.themeSetting || 'light') === val ? ' active' : '') + '" data-theme-opt="' + val + '" onclick="setThemeSetting(\'' + val + '\')">' + label + '</button>'
-        ).join('') +
-      '</div>' +
-      '<div class="preset-head"><span>预设主题</span><span>点一下随时切换</span></div>' +
-      '<div class="preset-grid" role="group" aria-label="预设主题">' +
+      '<div class="ap-divider"></div>' +
+      '<div class="ap-row"><span class="ap-label">主题</span><span class="ap-current">' + currentPreset.name + '</span></div>' +
+      '<div class="preset-grid" role="group" aria-label="主题">' +
         THEME_PRESETS.map(p => {
-          const active = (state.themePreset || 'indigo') === p.id;
+          const active = (state.themePreset || 'rock') === p.id;
+          const dotColor = state.theme === 'dark' ? (p.dark || p.primary) : p.primary;
           return '<button type="button" class="preset-card' + (active ? ' active' : '') + '" onclick="setThemePreset(\'' + p.id + '\')" aria-pressed="' + (active ? 'true' : 'false') + '">' +
-            '<span class="preset-preview" style="background:linear-gradient(135deg,' + p.preview[0] + ',' + p.preview[1] + ')">' +
-              '<span class="preset-dot" style="background:' + p.chart + '"></span>' +
-              (active ? '<span class="preset-check"><svg class="icon"><use href="#i-check"/></svg></span>' : '') +
-            '</span>' +
+            '<span class="preset-dot" style="background:' + dotColor + '"></span>' +
             '<span class="preset-name">' + p.name + '</span></button>';
         }).join('') +
       '</div>' +
@@ -1083,7 +1126,7 @@ function renderSettings() {
         '<span class="chev"><svg class="icon"><use href="#i-chev-right"/></svg></span></button>' +
     '</div>' +
 
-    '<div class="version-line">简账 · 交互原型 v0.2（v1 规划） · 数据为演示样例</div>';
+    '<div class="version-line">简账 · 交互原型 v0.4（雾面玻璃版） · 数据为演示样例</div>';
 }
 /* ============================== 账单搜索 ============================== */
 function toggleSearchEnabled() {
@@ -1432,7 +1475,7 @@ function renderAddSheet() {
     const sel = d.cat === k ? ' selected' : '';
     const extra = idx >= state.commonCatCount ? ' extra' : '';
     return '<button type="button" class="cat-pill' + extra + sel + '" data-cat="' + k + '" onclick="selectDraftCat(\'' + k + '\')">' +
-      '<span class="cat-ico" style="background:' + c.color + '20;color:' + c.color + '"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' + esc(c.name) + '</button>';
+      '<span class="cat-ico"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' + esc(c.name) + '</button>';
   }).join('');
   const moreBtn = hiddenCount > 0 ? ('<button type="button" class="cat-more-btn' + (state.catExpanded ? ' open' : '') + '" onclick="toggleMoreCats()" aria-expanded="' + (state.catExpanded ? 'true' : 'false') + '">' +
     (state.catExpanded ? '收起' : '更多 ' + hiddenCount + ' 个') + ' <svg class="icon"><use href="#i-chev-down"/></svg></button>') : '';
@@ -1583,10 +1626,10 @@ function spawnNoteShatter(chip) {
   const cx = cr.left - pr.left + cr.width / 2;
   const cy = cr.top - pr.top + cr.height / 2;
   const css = getComputedStyle(document.documentElement);
-  const primary = css.getPropertyValue('--primary').trim() || '#6774FF';
-  const primaryDeep = css.getPropertyValue('--primary-deep').trim() || '#5563F2';
-  const amber = css.getPropertyValue('--amber').trim() || '#F59E0B';
-  const colors = [primary, primary, primaryDeep, amber, '#A78BFA'];
+  const primary = css.getPropertyValue('--primary').trim() || '#1F55D6';
+  const primaryDeep = css.getPropertyValue('--primary-deep').trim() || '#1845B5';
+  const amber = css.getPropertyValue('--amber').trim() || '#E3A21A';
+  const colors = [primary, primary, primaryDeep, amber, '#8FA3BF'];
   const count = 20;
   for (let i = 0; i < count; i++) {
     const p = document.createElement('span');
@@ -1723,7 +1766,7 @@ function createNewCategory() {
       grid.classList.remove('expanded');
       const c = CATS[id];
       const html = '<button type="button" class="cat-pill selected" data-cat="' + id + '" onclick="selectDraftCat(\'' + id + '\')">' +
-        '<span class="cat-ico" style="background:' + c.color + '20;color:' + c.color + '"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' + esc(c.name) + '</button>';
+        '<span class="cat-ico"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' + esc(c.name) + '</button>';
       grid.insertAdjacentHTML('afterbegin', html);
       selectDraftCat(id);
       refreshMoreCatsButton();
@@ -1969,7 +2012,7 @@ function renderPicker() {
   const grid = CAT_KEYS.map(k => {
     const cc = CATS[k];
     return '<button type="button" class="cat-pill" onclick="assignCategory(\'' + k + '\')">' +
-      '<span class="cat-ico" style="background:' + cc.color + '20;color:' + cc.color + '"><svg class="icon"><use href="#' + cc.icon + '"/></svg></span>' + cc.name + '</button>';
+      '<span class="cat-ico"><svg class="icon"><use href="#' + cc.icon + '"/></svg></span>' + cc.name + '</button>';
   }).join('');
   const key = cleanKey(r);
   const canRemember = isAuto(r) && !!key;
@@ -1979,7 +2022,7 @@ function renderPicker() {
       '<div class="sheet-head"><div><h3>给这笔选分类</h3><p>' + (canRemember ? '选完会记住「' + esc(key) + '」，下次自动归类' : '选完只归到这笔记录，不写记忆规则') + '</p></div>' +
         '<button class="icon-btn" onclick="closeOverlay(\'overlayPicker\')" aria-label="关闭"><svg class="icon"><use href="#i-x"/></svg></button></div>' +
       '<div class="pick-summary">' +
-        '<span class="rec-ico" style="background:' + c.color + '20;color:' + c.color + '"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' +
+        '<span class="rec-ico pending"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' +
         '<span class="pick-summary-main"><strong>' + esc(displayName(r)) + '</strong><span>' + txnLabel(r) + ' · ' + dateLabel(r.date) + ' ' + esc(r.time) + (r.note ? ' · ' + esc(r.note) : '') + '</span></span>' +
         '<span class="pick-summary-amt">' + fmt(netOf(r)) + '</span>' +
       '</div>' +
@@ -2045,7 +2088,7 @@ function openCategoryManage() {
     const isCustom = k.indexOf('custom_') === 0;
     return '<div class="rule-row cat-manage-row" data-cat-key="' + k + '" onclick="onCategoryRowClick(event, \'' + k + '\')" title="点击分类名改名">' +
       '<span class="drag-handle" onpointerdown="startCatDrag(event, \'' + k + '\')" title="按住拖动排序" aria-label="拖动调整 ' + esc(c.name) + ' 的顺序"><svg class="icon"><use href="#i-grip"/></svg></span>' +
-      '<span class="cat-ico" style="background:' + c.color + '20;color:' + c.color + '"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' +
+      '<span class="cat-ico"><svg class="icon"><use href="#' + c.icon + '"/></svg></span>' +
       '<span class="rule-name">' + esc(c.name) + '<span style="font-weight:500;color:var(--muted)"> · ' + count + ' 笔</span></span>' +
       (shownByDefault ? '<span class="tag ok">默认显示</span>' : '<span class="tag refund">收进更多</span>') +
       (isCustom
@@ -2244,12 +2287,16 @@ function renderAll() {
   state.themeSetting = 'light';
   applyThemePreset();
   applyEffectiveTheme();
+  applyFontSize();
   renderAll();
   if (window.matchMedia) {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     if (mq.addEventListener) {
       mq.addEventListener('change', () => {
-        if (state.themeSetting === 'system') applyEffectiveTheme();
+        if (state.themeSetting === 'system') {
+          applyEffectiveTheme();
+          if (state.screen === 'settings') renderSettings();
+        }
       });
     }
   }

@@ -12,16 +12,17 @@ object CategoryRules {
     const val MAX_NAME_LENGTH = 8
     const val RESERVED_PENDING_NAME = "待分类"
 
+    /** 原型 v0.4 自定义分类可选低饱和色（九色，与内置分类同一色板）。 */
     val CUSTOM_COLORS: List<String> = listOf(
-        "#FF8A4C",
-        "#3B9EF6",
-        "#A78BFA",
-        "#2BC7D6",
-        "#F472B6",
-        "#F43F5E",
-        "#F4B63F",
-        "#94A3B8",
-        "#8B5CF6",
+        "#C07A4E",
+        "#4E80BE",
+        "#8578BE",
+        "#4B9A99",
+        "#B76D8C",
+        "#BE6161",
+        "#C29A3E",
+        "#8B97A9",
+        "#1F55D6",
     )
 
     /**

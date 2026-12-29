@@ -24,6 +24,7 @@ data class HomeViewData(
     val pending: List<Expense>,
     val groups: List<ExpenseDayGroup>,
     val totalCount: Int,
+    val activeDays: Int,
     val filter: HomeFilter,
 )
 
@@ -38,7 +39,7 @@ private fun netCents(expense: Expense): Int =
  * - summary 始终按整月记录统计，不受 filter 影响；
  * - filter 只过滤 groups：All 不过滤、Pending 仅待分类、Category(id) 仅该分类；
  * - groups 按本地日期倒序，组内按 occurredAt 倒序，天小计为净额；
- * - pending 为整月待分类记录按时间倒序；totalCount 为整月记录数。
+ * - pending 为整月待分类记录按时间倒序；totalCount 为整月记录数；activeDays 为整月有净支出的天数。
  */
 fun buildHomeViewData(
     expenses: List<Expense>,
@@ -50,6 +51,12 @@ fun buildHomeViewData(
     val monthExpenses = expenses.filter { DateTimeUtils.yearMonthOf(it.occurredAt, zone) == month }
     val summary = summarizeMonth(monthExpenses, categories)
     val pending = monthExpenses.filter { it.categoryId == null }.sortedWith(NEWEST_FIRST)
+    // 有支出天数：整月（不受筛选影响）净额大于 0 的不同本地日期数，与原型 v0.4 Hero 指标一致。
+    val activeDays = monthExpenses
+        .filter { netCents(it) > 0 }
+        .map { DateTimeUtils.localDateOf(it.occurredAt, zone) }
+        .distinct()
+        .size
 
     val filtered = when (filter) {
         HomeFilter.All -> monthExpenses
@@ -77,6 +84,7 @@ fun buildHomeViewData(
         pending = pending,
         groups = groups,
         totalCount = monthExpenses.size,
+        activeDays = activeDays,
         filter = filter,
     )
 }

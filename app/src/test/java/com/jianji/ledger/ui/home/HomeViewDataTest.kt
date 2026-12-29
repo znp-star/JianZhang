@@ -16,8 +16,8 @@ class HomeViewDataTest {
     private val foodId = 1L
     private val transportId = 2L
     private val cats = listOf(
-        Category(foodId, "food", "餐饮", "#FF8A4C", 0, 1),
-        Category(transportId, "transport", "交通", "#3B9EF6", 1, 1),
+        Category(foodId, "food", "餐饮", "#C07A4E", 0, 1),
+        Category(transportId, "transport", "交通", "#4E80BE", 1, 1),
     )
 
     private fun exp(
@@ -53,10 +53,12 @@ class HomeViewDataTest {
         assertEquals(4000, data.summary.totalCents)
         assertEquals(1, data.pending.size)
         assertEquals(3, data.totalCount)
+        assertEquals(2, data.activeDays)
         assertEquals("未填写备注", data.groups[1].items.first { it.expense.id == 2L }.title)
         assertEquals("待分类", data.groups[1].items.first { it.expense.id == 3L }.categoryName)
-        assertEquals("#F97316", data.groups[1].items.first { it.expense.id == 3L }.categoryColorHex)
+        assertEquals("#D08A1E", data.groups[1].items.first { it.expense.id == 3L }.categoryColorHex)
 
+        // 有支出天数按整月口径，不随筛选变化。
         val filtered = buildHomeViewData(
             listOf(
                 exp(1, 2500, foodId, "2026-12-25T08:12+08:00", "早餐"),
@@ -164,17 +166,29 @@ class HomeViewDataTest {
     }
 
     @Test
+    fun activeDaysCountsOnlyDaysWithPositiveNetExpense() {
+        val expenses = listOf(
+            exp(1, 2500, foodId, "2026-12-25T08:12+08:00", "早餐"),
+            exp(2, 500, transportId, "2026-12-24T09:00+08:00", "打车", refundedCents = 500),
+            exp(3, 800, foodId, "2026-12-24T12:00+08:00", "午饭"),
+        )
+        val data = buildHomeViewData(expenses, cats, YearMonth.of(2026, 12), HomeFilter.All, zone)
+        assertEquals(3, data.totalCount)
+        assertEquals(2, data.activeDays)
+    }
+
+    @Test
     fun toExpenseViewMapsPendingAndNotes() {
         val pending = exp(1, 100, null, "2026-12-25T08:12+08:00", null)
         val pendingView = toExpenseView(pending, cats)
         assertEquals("待分类", pendingView.categoryName)
-        assertEquals("#F97316", pendingView.categoryColorHex)
+        assertEquals("#D08A1E", pendingView.categoryColorHex)
         assertEquals("未填写备注", pendingView.title)
 
         val transport = exp(2, 200, transportId, "2026-12-25T08:12+08:00", "打车")
         val withNote = toExpenseView(transport, cats)
         assertEquals("交通", withNote.categoryName)
-        assertEquals("#3B9EF6", withNote.categoryColorHex)
+        assertEquals("#4E80BE", withNote.categoryColorHex)
         assertEquals("打车", withNote.title)
         assertEquals(2L, withNote.expense.id)
     }

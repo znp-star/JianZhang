@@ -224,11 +224,11 @@ class AddEditViewModelTest {
         vm.onNoteChange("咖啡")
         vm.onDateSelect(LocalDate.of(2026, 12, 20))
 
-        assertEquals("请输入分类名称", vm.createCategory("  ", "#8B5CF6"))
-        assertEquals("已有同名分类「餐饮」", vm.createCategory("餐饮", "#8B5CF6"))
-        assertEquals("“待分类”是系统项，不能用作分类名", vm.createCategory("待分类", "#8B5CF6"))
+        assertEquals("请输入分类名称", vm.createCategory("  ", "#1F55D6"))
+        assertEquals("已有同名分类「餐饮」", vm.createCategory("餐饮", "#1F55D6"))
+        assertEquals("“待分类”是系统项，不能用作分类名", vm.createCategory("待分类", "#1F55D6"))
 
-        assertNull(vm.createCategory("咖啡", "#8B5CF6"))
+        assertNull(vm.createCategory("咖啡", "#1F55D6"))
         val categories = vm.categories.first { list -> list.any { it.name == "咖啡" } }
         val newCategory = categories.first { it.name == "咖啡" }
         assertEquals(newCategory.id, categories.first().id)

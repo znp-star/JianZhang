@@ -42,9 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -62,6 +60,8 @@ import com.jianji.ledger.ui.components.ExpenseView
 import com.jianji.ledger.ui.components.HomeFilter
 import com.jianji.ledger.ui.components.RecordRow
 import com.jianji.ledger.ui.components.UNTITLED_EXPENSE_TITLE
+import com.jianji.ledger.ui.components.colorFromHex
+import com.jianji.ledger.ui.theme.LocalThemePalette
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -170,6 +170,7 @@ private fun HomeTopBar(
     onSearch: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -178,15 +179,15 @@ private fun HomeTopBar(
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(30.dp)
+                .clip(RoundedCornerShape(9.dp))
                 .background(colorScheme.primary),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = "¥",
                 color = colorScheme.onPrimary,
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold,
             )
         }
@@ -202,8 +203,8 @@ private fun HomeTopBar(
         if (searchEnabled) {
             Surface(
                 shape = CircleShape,
-                color = colorScheme.surface,
-                border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                color = colorFromHex(palette.glassHex),
+                border = BorderStroke(1.dp, colorFromHex(palette.glassLineHex)),
             ) {
                 IconButton(
                     onClick = onSearch,
@@ -213,7 +214,7 @@ private fun HomeTopBar(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = "搜索账单",
                         tint = colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
@@ -231,16 +232,16 @@ private fun HeroCard(
     onNext: () -> Unit,
     onOpenStats: () -> Unit,
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val heroInk = Color.White
-    val heroStart = lerp(primary, Color(0xFF0A0D1B), 0.62f)
-    val heroEnd = lerp(primary, Color(0xFF0A0D1B), 0.10f)
+    val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
+    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(heroStart, heroEnd)))
-            .padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 18.dp),
+            .clip(shape)
+            .background(colorFromHex(palette.glassHex))
+            .border(1.dp, colorFromHex(palette.glassLineHex), shape)
+            .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 14.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -248,10 +249,10 @@ private fun HeroCard(
         ) {
             Text(
                 text = "本月总支出",
-                color = heroInk.copy(alpha = 0.78f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.6.sp,
+                color = colorScheme.onSurface,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.1.sp,
                 modifier = Modifier.weight(1f),
             )
             Row(
@@ -266,22 +267,24 @@ private fun HeroCard(
                 )
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(colorFromHex(palette.chipBackgroundHex))
+                        .border(1.dp, colorFromHex(palette.chipBorderHex), RoundedCornerShape(999.dp))
                         .clickable(role = Role.Button, onClick = onOpenStats)
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                        .padding(start = 10.dp, end = 9.dp, top = 6.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         text = "${month.year}年${month.monthValue}月",
-                        color = heroInk,
+                        color = colorScheme.onSurface,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Icon(
                         imageVector = Icons.Outlined.CalendarToday,
                         contentDescription = null,
-                        tint = heroInk.copy(alpha = 0.8f),
+                        tint = colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(13.dp),
                     )
                 }
@@ -294,14 +297,24 @@ private fun HeroCard(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text(
-            text = MoneyFormat.formatYuan(data.summary.totalCents),
-            color = heroInk,
-            fontSize = 36.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 1,
-            softWrap = false,
-        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = "¥",
+                color = colorScheme.onSurfaceVariant,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = MoneyFormat.formatYuan(data.summary.totalCents).removePrefix("¥").removePrefix("￥"),
+                color = colorScheme.onSurface,
+                fontSize = 40.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
         Spacer(Modifier.height(4.dp))
         val subtitle = if (data.summary.pendingCents > 0) {
             "含待分类 ${MoneyFormat.formatYuan(data.summary.pendingCents)} · 只统计本月支出"
@@ -310,35 +323,62 @@ private fun HeroCard(
         }
         Text(
             text = subtitle,
-            color = heroInk.copy(alpha = 0.74f),
+            color = colorScheme.onSurfaceVariant,
             fontSize = 11.5.sp,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = 8.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.12f))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column {
-                Text(
-                    text = "消费",
-                    color = heroInk.copy(alpha = 0.72f),
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = MoneyFormat.formatYuan(data.summary.totalCents),
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            HeroChip(
+                label = "支出笔数",
+                value = "${data.totalCount} 笔",
+                modifier = Modifier.weight(1f),
+            )
+            HeroChip(
+                label = "有支出天数",
+                value = "${data.activeDays} 天",
+                modifier = Modifier.weight(1f),
+            )
         }
+    }
+}
+
+@Composable
+private fun HeroChip(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(colorFromHex(palette.chipBackgroundHex))
+            .border(1.dp, colorFromHex(palette.chipBorderHex), shape)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            color = colorScheme.onSurfaceVariant,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = value,
+            color = colorScheme.onSurface,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
@@ -349,11 +389,14 @@ private fun MonthArrowButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     Box(
         modifier = Modifier
             .size(30.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = if (enabled) 0.14f else 0.05f))
+            .background(colorFromHex(palette.chipBackgroundHex))
+            .border(1.dp, colorFromHex(palette.chipBorderHex), CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
@@ -361,8 +404,8 @@ private fun MonthArrowButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color.White.copy(alpha = if (enabled) 1f else 0.32f),
-            modifier = Modifier.size(18.dp),
+            tint = colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.32f),
+            modifier = Modifier.size(17.dp),
         )
     }
 }
@@ -373,46 +416,46 @@ private fun PendingBanner(
     pendingCents: Int,
     onPickPending: () -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val amber = if (isDark) Color(0xFFF6B84A) else Color(0xFFF59E0B)
-    val amberSoft = if (isDark) Color(0x26F59E0B) else Color(0xFFFEF3D9)
-    val amberInk = if (isDark) Color(0xFFF7CD78) else Color(0xFF7A4F09)
-    val amberRing = Color(0x59F59E0B)
+    val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
+    val isDark = colorScheme.background.luminance() < 0.5f
+    val shape = RoundedCornerShape(22.dp)
+    val iconTint = if (isDark) colorFromHex(palette.amberHex) else Color(0xFFC4870F)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
-            .background(amberSoft)
-            .border(1.dp, amberRing, RoundedCornerShape(15.dp))
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .clip(shape)
+            .background(colorFromHex(palette.glassHex))
+            .border(1.dp, colorFromHex(palette.glassLineHex), shape)
+            .padding(start = 13.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color(0x33F59E0B)),
+                .clip(RoundedCornerShape(11.dp))
+                .background(colorFromHex(palette.amberSoftHex)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.ErrorOutline,
                 contentDescription = null,
-                tint = amberInk,
+                tint = iconTint,
                 modifier = Modifier.size(18.dp),
             )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "${pending.size} 笔待分类 · ${MoneyFormat.formatYuan(pendingCents)}",
-                color = amberInk,
+                color = colorScheme.onSurface,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = pending.joinToString("、") { it.note?.takeIf(String::isNotBlank) ?: UNTITLED_EXPENSE_TITLE },
-                color = amberInk.copy(alpha = 0.82f),
+                color = colorScheme.onSurfaceVariant,
                 fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -420,14 +463,14 @@ private fun PendingBanner(
         }
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .background(amber)
+                .clip(RoundedCornerShape(999.dp))
+                .background(colorScheme.primary)
                 .clickable(role = Role.Button, onClick = onPickPending)
-                .padding(horizontal = 11.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 9.dp),
         ) {
             Text(
                 text = "去分类",
-                color = Color(0xFF3D2700),
+                color = colorScheme.onPrimary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
             )
@@ -446,12 +489,14 @@ private fun DetailCard(
     onClearFilter: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
+    val isDark = colorScheme.background.luminance() < 0.5f
+    val accentText = if (isDark) colorScheme.primary else colorFromHex(palette.primaryDeepHex)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = colorScheme.surface,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
+        shape = RoundedCornerShape(22.dp),
+        color = colorFromHex(palette.glassHex),
+        border = BorderStroke(1.dp, colorFromHex(palette.glassLineHex)),
     ) {
         Column(
             modifier = Modifier
@@ -471,26 +516,27 @@ private fun DetailCard(
                         Text(
                             text = "明细 ${data.totalCount} 笔",
                             color = colorScheme.onSurface,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
                         )
                     } else {
                         Text(
                             text = "明细",
                             color = colorScheme.onSurface,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
                         )
                         FilterChip(
                             filter = data.filter,
                             categories = categories,
                             onClear = onClearFilter,
+                            accentText = accentText,
                         )
                     }
                 }
                 Text(
                     text = "统计 ›",
-                    color = colorScheme.primary,
+                    color = accentText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
@@ -525,6 +571,7 @@ private fun FilterChip(
     filter: HomeFilter,
     categories: List<Category>,
     onClear: () -> Unit,
+    accentText: Color = MaterialTheme.colorScheme.primary,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val label = when (filter) {
@@ -536,14 +583,14 @@ private fun FilterChip(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .background(colorScheme.primaryContainer)
-            .border(1.dp, colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+            .border(1.dp, colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(999.dp))
             .padding(start = 9.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = "仅看：$label",
-            color = colorScheme.onPrimaryContainer,
+            color = accentText,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -558,7 +605,7 @@ private fun FilterChip(
             Icon(
                 imageVector = Icons.Filled.Close,
                 contentDescription = null,
-                tint = colorScheme.onPrimaryContainer,
+                tint = accentText,
                 modifier = Modifier.size(14.dp),
             )
         }
@@ -571,26 +618,33 @@ private fun EmptyDetail(
     onClearFilter: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
+    val accentText = if (colorScheme.background.luminance() < 0.5f) {
+        colorScheme.primary
+    } else {
+        colorFromHex(palette.primaryDeepHex)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 16.dp),
+            .padding(top = 26.dp, bottom = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(colorScheme.surfaceVariant),
+                .clip(RoundedCornerShape(16.dp))
+                .background(colorFromHex(palette.iconNeutralBackgroundHex)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.AccountBalanceWallet,
                 contentDescription = null,
-                tint = colorScheme.onSurfaceVariant,
+                tint = colorFromHex(palette.iconNeutralTintHex),
                 modifier = Modifier.size(24.dp),
             )
         }
+        Spacer(Modifier.height(8.dp))
         Spacer(Modifier.height(10.dp))
         Text(
             text = if (filterActive) "这个分类还没有记录" else "这个月还没有记录",
@@ -602,7 +656,7 @@ private fun EmptyDetail(
             TextButton(onClick = onClearFilter) {
                 Text(
                     text = "清除筛选",
-                    color = colorScheme.primary,
+                    color = accentText,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -624,7 +678,7 @@ private fun DayGroup(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp)
-                .padding(bottom = 6.dp),
+                .padding(bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -641,7 +695,7 @@ private fun DayGroup(
                 fontWeight = FontWeight.Bold,
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             group.items.forEach { item ->
                 RecordRow(
                     view = item,

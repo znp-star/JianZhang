@@ -7,6 +7,7 @@ import com.jianji.ledger.data.SettingsRepository
 import com.jianji.ledger.data.backup.BackupService
 import com.jianji.ledger.data.backup.RestoreResult
 import com.jianji.ledger.domain.AppSettings
+import com.jianji.ledger.domain.FontSizeSetting
 import com.jianji.ledger.domain.ThemePreset
 import com.jianji.ledger.domain.ThemeSetting
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,6 +47,10 @@ class SettingsViewModel(
 
     fun setThemePreset(v: ThemePreset) {
         viewModelScope.launch { settingsRepository.setThemePreset(v) }
+    }
+
+    fun setFontSize(v: FontSizeSetting) {
+        viewModelScope.launch { settingsRepository.setFontSize(v) }
     }
 
     fun setCommonCategoryCount(n: Int) {

@@ -113,7 +113,7 @@ class CsvExporterTest {
             id = 100L,
             builtinKey = null,
             name = "咖啡,茶",
-            colorHex = "#8B5CF6",
+            colorHex = "#1F55D6",
             sortOrder = -1,
             createdAt = 1L,
         )

@@ -1,6 +1,7 @@
 package com.jianji.ledger.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +51,7 @@ import com.jianji.ledger.ui.auto.AutoPlaceholderScreen
 import com.jianji.ledger.ui.category.CategoryManageSheet
 import com.jianji.ledger.ui.category.CategoryManageViewModel
 import com.jianji.ledger.ui.components.HomeFilter
+import com.jianji.ledger.ui.components.colorFromHex
 import com.jianji.ledger.ui.dateview.DateViewScreen
 import com.jianji.ledger.ui.home.HomeScreen
 import com.jianji.ledger.ui.home.HomeViewModel
@@ -64,6 +68,7 @@ import com.jianji.ledger.ui.settings.formatSize
 import com.jianji.ledger.ui.stats.StatsScreen
 import com.jianji.ledger.ui.stats.StatsViewModel
 import com.jianji.ledger.ui.theme.JianZhangTheme
+import com.jianji.ledger.ui.theme.LocalThemePalette
 import com.jianji.ledger.update.UpdateInfo
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
@@ -268,10 +273,22 @@ fun AppRoot(
             overlay = null
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        val palette = LocalThemePalette.current
+        val backgroundBrush = Brush.verticalGradient(
+            listOf(
+                colorFromHex(palette.backgroundGradientStartHex),
+                colorFromHex(palette.backgroundGradientMidHex),
+                colorFromHex(palette.backgroundGradientEndHex),
+            ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(backgroundBrush),
+        ) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = Color.Transparent,
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
                     if (overlay == null) {
@@ -432,7 +449,7 @@ private fun AvailableUpdateDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = colorScheme.surface,
+        containerColor = colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = "发现新版本 v${info.versionName}",
@@ -498,7 +515,7 @@ private fun DownloadingUpdateDialog(
     AlertDialog(
         // 下载中禁止点击外部或返回键关闭，只能通过“取消”结束。
         onDismissRequest = {},
-        containerColor = colorScheme.surface,
+        containerColor = colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = "正在下载 v${state.info.versionName}",
@@ -545,7 +562,7 @@ private fun ReadyToInstallUpdateDialog(
     if (showPermissionGuide) {
         AlertDialog(
             onDismissRequest = { showPermissionGuide = false },
-            containerColor = colorScheme.surface,
+            containerColor = colorScheme.surfaceContainerHigh,
             title = {
                 Text(
                     text = "需要允许“安装未知应用”才能完成更新",
@@ -589,7 +606,7 @@ private fun ReadyToInstallUpdateDialog(
         AlertDialog(
             // 安装前保持弹窗，由“稍后安装”或系统安装器接管。
             onDismissRequest = {},
-            containerColor = colorScheme.surface,
+            containerColor = colorScheme.surfaceContainerHigh,
             title = {
                 Text(
                     text = "下载完成",
@@ -653,7 +670,7 @@ private fun UpdateErrorDialog(
     val colorScheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = colorScheme.surface,
+        containerColor = colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = updateErrorTitle(message),

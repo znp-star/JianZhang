@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,7 +54,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -87,6 +87,7 @@ import com.jianji.ledger.ui.components.ExpenseView
 import com.jianji.ledger.ui.components.HomeFilter
 import com.jianji.ledger.ui.components.RecordRow
 import com.jianji.ledger.ui.components.colorFromHex
+import com.jianji.ledger.ui.theme.LocalThemePalette
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -172,6 +173,9 @@ private fun StatsHeader(
     onOpenDateView: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
+    val isDark = colorScheme.background.luminance() < 0.5f
+    val accentText = if (isDark) colorScheme.primary else colorFromHex(palette.primaryDeepHex)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -194,12 +198,23 @@ private fun StatsHeader(
         }
         TextButton(
             onClick = onOpenDateView,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(colorScheme.primaryContainer)
+                .border(1.dp, colorScheme.primary.copy(alpha = 0.22f), RoundedCornerShape(999.dp)),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         ) {
+            Icon(
+                imageVector = Icons.Outlined.CalendarToday,
+                contentDescription = null,
+                tint = accentText,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(Modifier.width(5.dp))
             Text(
                 text = "日期视图",
-                color = colorScheme.primary,
-                fontSize = 12.5.sp,
+                color = accentText,
+                fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -211,13 +226,12 @@ internal fun StatsCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = colorScheme.surface,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
+        shape = RoundedCornerShape(22.dp),
+        color = colorFromHex(palette.glassHex),
+        border = BorderStroke(1.dp, colorFromHex(palette.glassLineHex)),
     ) {
         Column(
             modifier = Modifier
@@ -292,6 +306,7 @@ internal fun StatsCalendarCard(
                     text = label,
                     color = colorScheme.onSurfaceVariant,
                     fontSize = 10.5.sp,
+                    lineHeight = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
@@ -312,7 +327,7 @@ internal fun StatsCalendarCard(
                             Spacer(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(46.dp),
+                                    .height(44.dp),
                             )
                         } else {
                             val day = state.calendarDays[dayIndex]
@@ -328,9 +343,7 @@ internal fun StatsCalendarCard(
                 }
             }
         }
-        Spacer(Modifier.height(11.dp))
-        HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.7f))
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 listOf(0.08f, 0.16f, 0.28f).forEach { alpha ->
@@ -390,7 +403,7 @@ private fun CalendarDayCell(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(12.dp)
     val primary = colorScheme.primary
     val heatAlpha = if (day.hasRecords) {
         val ratio = (day.totalCents.toFloat() / maxDayTotal.toFloat()).coerceIn(0f, 1f)
@@ -406,7 +419,7 @@ private fun CalendarDayCell(
     val borderColor = when {
         isSelected -> Color.Transparent
         day.isToday -> primary
-        day.hasRecords -> colorScheme.outlineVariant
+        day.hasRecords -> colorFromHex(LocalThemePalette.current.chipBorderHex)
         else -> Color.Transparent
     }
     val numberColor = when {
@@ -430,10 +443,7 @@ private fun CalendarDayCell(
 
     Box(
         modifier = modifier
-            .height(46.dp)
-            .clip(shape)
-            .background(cellBackground)
-            .border(1.dp, borderColor, shape)
+            .height(44.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = description
@@ -442,13 +452,20 @@ private fun CalendarDayCell(
         contentAlignment = Alignment.Center,
     ) {
         Column(
+            modifier = Modifier
+                .clip(shape)
+                .background(cellBackground)
+                .border(1.dp, borderColor, shape)
+                .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
         ) {
             Text(
                 text = day.date.dayOfMonth.toString(),
                 color = numberColor,
                 fontSize = 12.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
@@ -458,6 +475,7 @@ private fun CalendarDayCell(
                     text = "¥" + formatCalendarAmount(day.totalCents),
                     color = amountColor,
                     fontSize = 9.sp,
+                    lineHeight = 11.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,
@@ -551,7 +569,7 @@ internal fun SelectedDayDetailCard(
             )
         }
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             views.forEach { view ->
                 RecordRow(
                     view = view,
@@ -585,6 +603,9 @@ private fun SpendingShareCard(
     onSelectSpend: (CategorySpend) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
+    val isDark = colorScheme.background.luminance() < 0.5f
+    val accentText = if (isDark) colorScheme.primary else colorFromHex(palette.primaryDeepHex)
     val spends = summary.spends
     var expanded by remember(summary) { mutableStateOf(false) }
 
@@ -593,8 +614,8 @@ private fun SpendingShareCard(
             Text(
                 text = "支出占比",
                 color = colorScheme.onSurface,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
             )
             Spacer(Modifier.width(6.dp))
             Text(
@@ -668,7 +689,7 @@ private fun SpendingShareCard(
                 ) {
                     Text(
                         text = if (expanded) "收起" else "展开全部",
-                        color = colorScheme.primary,
+                        color = accentText,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -679,7 +700,7 @@ private fun SpendingShareCard(
                             Icons.Outlined.KeyboardArrowDown
                         },
                         contentDescription = null,
-                        tint = colorScheme.primary,
+                        tint = accentText,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -695,6 +716,7 @@ private fun DonutChart(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     val trackColor = colorScheme.surfaceVariant
     val strokeWidth = 22.dp
     Box(
@@ -733,6 +755,13 @@ private fun DonutChart(
                 }
             }
         }
+        Box(
+            modifier = Modifier
+                .size(80.dp)
+                .clip(CircleShape)
+                .background(colorFromHex(palette.donutHoleHex))
+                .border(1.dp, colorScheme.outlineVariant, CircleShape),
+        )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = spends.size.toString(),
@@ -896,8 +925,8 @@ private fun TrendCard(
             Text(
                 text = "消费趋势",
                 color = colorScheme.onSurface,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
             )
             Spacer(Modifier.width(6.dp))
             Text(
@@ -971,9 +1000,9 @@ private fun TrendPeriodSwitch(
     )
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(colorScheme.surfaceVariant)
-            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(999.dp))
             .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -981,8 +1010,8 @@ private fun TrendPeriodSwitch(
             val isSelected = period == selected
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(if (isSelected) colorScheme.surface else Color.Transparent)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(if (isSelected) colorScheme.primary else Color.Transparent)
                     .clickable(role = Role.Button) { onSelect(period) }
                     .semantics { this.selected = isSelected }
                     .padding(horizontal = 9.dp, vertical = 5.dp),
@@ -990,7 +1019,7 @@ private fun TrendPeriodSwitch(
             ) {
                 Text(
                     text = label,
-                    color = if (isSelected) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -1010,19 +1039,16 @@ private fun TrendChart(
     onToggleIndex: (Int) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     val points = trend.points
     val primary = colorScheme.primary
     val surface = colorScheme.surface
     val outlineVariant = colorScheme.outlineVariant
     val onSurface = colorScheme.onSurface
     val onSurfaceVariant = colorScheme.onSurfaceVariant
-    val amber = Color(0xFFF59E0B)
+    val amber = colorFromHex(palette.amberHex)
     val isDark = colorScheme.background.luminance() < 0.5f
-    val deepPrimary = if (isDark) {
-        lerp(primary, Color.White, 0.18f)
-    } else {
-        lerp(primary, Color(0xFF0A0D1B), 0.28f)
-    }
+    val deepPrimary = if (isDark) primary else colorFromHex(palette.primaryDeepHex)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     var chartSize by remember { mutableStateOf(IntSize.Zero) }

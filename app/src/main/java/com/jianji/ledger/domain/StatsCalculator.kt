@@ -8,7 +8,7 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 internal const val PENDING_CATEGORY_NAME = "待分类"
-internal const val PENDING_CATEGORY_COLOR = "#F97316"
+internal const val PENDING_CATEGORY_COLOR = "#D08A1E"
 
 /** 净额：扣除退款，最低为 0。 */
 internal fun Expense.netCents(): Int = (amountCents - refundedCents).coerceAtLeast(0)
@@ -66,7 +66,7 @@ fun summarizeMonth(expenses: List<Expense>, categories: List<Category>): MonthSu
             CategorySpend(
                 categoryId = categoryId,
                 name = if (categoryId == null) PENDING_CATEGORY_NAME else category?.name ?: "未知分类",
-                colorHex = if (categoryId == null) PENDING_CATEGORY_COLOR else category?.colorHex ?: "#94A3B8",
+                colorHex = if (categoryId == null) PENDING_CATEGORY_COLOR else category?.colorHex ?: "#8B97A9",
                 amountCents = amount,
                 count = countByCategory[categoryId] ?: 0,
             )

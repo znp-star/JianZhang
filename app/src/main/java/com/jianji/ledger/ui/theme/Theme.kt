@@ -6,11 +6,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.jianji.ledger.domain.AppSettings
 import com.jianji.ledger.domain.ThemePreset
 import com.jianji.ledger.domain.ThemeSetting
+
+/** 当前生效的浅色/深色调色板（雾面玻璃 token），供背景渐变与卡片等组件读取。 */
+val LocalThemePalette = staticCompositionLocalOf { ThemeTokens.palette(ThemePreset.ROCK, dark = false) }
 
 @Composable
 fun JianZhangTheme(
@@ -25,16 +32,27 @@ fun JianZhangTheme(
     val colorScheme = remember(settings.themePreset, darkTheme) {
         buildColorScheme(settings.themePreset, darkTheme)
     }
-    MaterialTheme(
-        colorScheme = colorScheme,
-        content = content,
+    val baseDensity = LocalDensity.current
+    // 字号三档只缩放文字（sp），不改变 dp 尺寸；与原型 v0.4 的 --fs 0.92 / 1 / 1.08 一致。
+    val scaledDensity = Density(
+        density = baseDensity.density,
+        fontScale = baseDensity.fontScale * settings.fontSize.scale,
     )
+    val palette = ThemeTokens.palette(settings.themePreset, darkTheme)
+    CompositionLocalProvider(
+        LocalDensity provides scaledDensity,
+        LocalThemePalette provides palette,
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            content = content,
+        )
+    }
 }
 
 internal fun buildColorScheme(preset: ThemePreset, darkTheme: Boolean): ColorScheme {
-    val presetColors = ThemeTokens.presets.getValue(preset)
-    val palette = if (darkTheme) presetColors.dark else presetColors.light
-    val primary = parseHexColor(ThemeTokens.primaryHex(preset))
+    val palette = ThemeTokens.palette(preset, darkTheme)
+    val primary = parseHexColor(ThemeTokens.primaryHex(preset, darkTheme))
     val onPrimary = parseHexColor(palette.onPrimaryHex)
     val primaryContainer = parseHexColor(palette.primaryContainerHex)
     val onPrimaryContainer = parseHexColor(palette.onPrimaryContainerHex)
@@ -47,7 +65,7 @@ internal fun buildColorScheme(preset: ThemePreset, darkTheme: Boolean): ColorSch
     val onSurfaceVariant = parseHexColor(palette.onSurfaceVariantHex)
     val outline = parseHexColor(palette.outlineHex)
     val outlineVariant = parseHexColor(palette.outlineVariantHex)
-    val error = parseHexColor(if (darkTheme) "#FF7373" else "#D9473D")
+    val error = parseHexColor(palette.dangerHex)
     val onError = parseHexColor(if (darkTheme) "#2A0A08" else "#FFFFFF")
     val errorContainer = parseHexColor(if (darkTheme) "#3D1F1D" else "#FDECEA")
     val onErrorContainer = parseHexColor(if (darkTheme) "#FFD7D3" else "#7A1A14")

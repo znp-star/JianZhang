@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.jianji.ledger.domain.AppSettings
+import com.jianji.ledger.domain.FontSizeSetting
 import com.jianji.ledger.domain.ThemePreset
 import com.jianji.ledger.domain.ThemeSetting
 import kotlinx.coroutines.flow.first
@@ -43,13 +44,15 @@ class SettingsRepositoryTest {
 
     @Test fun settingsPersistValues() = runTest {
         val repo = SettingsRepository(PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { newTmpFile() }))
-        repo.setThemePreset(ThemePreset.CORAL)
+        repo.setThemePreset(ThemePreset.PINE)
+        repo.setFontSize(FontSizeSetting.LARGE)
         repo.setCommonCategoryCount(9)
         repo.setSearchEnabled(false)
         repo.setDirectVoiceSave(true)
         repo.setAutoCheckUpdate(false)
         val s = repo.settings.first()
-        assertEquals(ThemePreset.CORAL, s.themePreset)
+        assertEquals(ThemePreset.PINE, s.themePreset)
+        assertEquals(FontSizeSetting.LARGE, s.fontSize)
         assertEquals(9, s.commonCategoryCount)
         assertFalse(s.searchEnabled)
         assertTrue(s.directVoiceSave)
@@ -97,6 +100,7 @@ class SettingsRepositoryTest {
         ds.edit { prefs ->
             prefs[stringPreferencesKey("theme_setting")] = "BOGUS"
             prefs[stringPreferencesKey("theme_preset")] = "bogus"
+            prefs[stringPreferencesKey("font_size")] = "huge"
             prefs[intPreferencesKey("common_category_count")] = 500
             prefs[stringPreferencesKey("common_notes")] = "{not json"
             prefs[stringPreferencesKey("search_enabled")] = "not-a-bool"
@@ -111,7 +115,8 @@ class SettingsRepositoryTest {
         val repo = SettingsRepository(PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { newTmpFile() }))
         val restored = AppSettings(
             themeSetting = ThemeSetting.SYSTEM,
-            themePreset = ThemePreset.GOLD,
+            themePreset = ThemePreset.MONO,
+            fontSize = FontSizeSetting.SMALL,
             commonCategoryCount = 11,
             commonNotes = (1..12).map { "n$it" },
             searchEnabled = false,
@@ -133,7 +138,7 @@ class SettingsRepositoryTest {
         val ds = PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { tmp })
         val store: RestorableSettingsStore = SettingsRepository(ds)
         assertEquals(AppSettings(), store.currentSettings())
-        val target = AppSettings(themePreset = ThemePreset.VIOLET, commonNotes = listOf("备份"))
+        val target = AppSettings(themePreset = ThemePreset.SLATE, fontSize = FontSizeSetting.LARGE, commonNotes = listOf("备份"))
         store.replaceSettingsForRestore(target)
         assertEquals(target, store.currentSettings())
     }

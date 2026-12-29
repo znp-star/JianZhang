@@ -55,6 +55,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jianji.ledger.domain.MoneyFormat
 import com.jianji.ledger.ui.components.ExpenseView
 import com.jianji.ledger.ui.components.RecordRow
+import com.jianji.ledger.ui.theme.LocalThemePalette
+import androidx.compose.ui.graphics.Color
+import com.jianji.ledger.ui.components.colorFromHex
 
 private val SEARCH_EXAMPLES = listOf("餐饮", "瑞幸", "200", "12月24日")
 
@@ -76,7 +79,7 @@ fun SearchScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         // 外层 AppRoot Scaffold 已处理系统栏内边距，这里不再重复叠加。
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
@@ -96,7 +99,7 @@ fun SearchScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 when {
                     !state.hasSearched -> {
@@ -175,6 +178,7 @@ private fun SearchTopBar(
     onClose: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -183,10 +187,10 @@ private fun SearchTopBar(
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(38.dp)
                 .clip(CircleShape)
-                .background(colorScheme.surface)
-                .border(1.dp, colorScheme.outlineVariant, CircleShape)
+                .background(colorFromHex(palette.glassHex))
+                .border(1.dp, colorFromHex(palette.glassLineHex), CircleShape)
                 .clickable(role = Role.Button, onClick = onClose)
                 .semantics { contentDescription = "返回月度首页" },
             contentAlignment = Alignment.Center,
@@ -203,9 +207,9 @@ private fun SearchTopBar(
             modifier = Modifier
                 .weight(1f)
                 .height(40.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(colorScheme.surface)
-                .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(13.dp))
+                .clip(RoundedCornerShape(16.dp))
+                .background(colorFromHex(palette.glassStrongHex))
+                .border(1.dp, colorFromHex(palette.glassLineHex), RoundedCornerShape(16.dp))
                 .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -266,6 +270,7 @@ private fun SearchTopBar(
 @Composable
 private fun SearchIdle(onPickExample: (String) -> Unit) {
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -307,10 +312,10 @@ private fun SearchIdle(onPickExample: (String) -> Unit) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(colorScheme.surface)
-                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(999.dp))
+                        .background(colorFromHex(palette.glassHex))
+                        .border(1.dp, colorFromHex(palette.glassLineHex), RoundedCornerShape(999.dp))
                         .clickable(role = Role.Button) { onPickExample(example) }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
                 ) {
                     Text(
                         text = example,
@@ -337,13 +342,13 @@ private fun SearchNoResult() {
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(colorScheme.surfaceVariant),
+                .background(colorFromHex(LocalThemePalette.current.iconNeutralBackgroundHex)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.SearchOff,
                 contentDescription = null,
-                tint = colorScheme.onSurfaceVariant,
+                tint = colorFromHex(LocalThemePalette.current.iconNeutralTintHex),
                 modifier = Modifier.size(26.dp),
             )
         }

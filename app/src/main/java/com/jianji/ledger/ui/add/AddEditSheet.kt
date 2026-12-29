@@ -50,15 +50,12 @@ import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -89,9 +86,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jianji.ledger.domain.Category
 import com.jianji.ledger.domain.DateTimeUtils
 import com.jianji.ledger.domain.TxnType
+import com.jianji.ledger.ui.components.ChineseDatePickerDialog
 import com.jianji.ledger.ui.components.colorFromHex
 import com.jianji.ledger.ui.voice.VoiceInputCard
 import java.time.format.DateTimeFormatter
+import com.jianji.ledger.ui.theme.LocalThemePalette
+import androidx.compose.ui.graphics.luminance
 
 private val DATE_LABEL_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy/MM/dd")
 
@@ -138,6 +138,7 @@ fun AddEditSheet(
     val commonCategoryCount by viewModel.commonCategoryCount.collectAsStateWithLifecycle()
 
     val colorScheme = MaterialTheme.colorScheme
+    val palette = LocalThemePalette.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val isEditing = draft.editingId != null
@@ -161,7 +162,7 @@ fun AddEditSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colorScheme.surface,
+        containerColor = colorFromHex(palette.sheetBackgroundHex),
     ) {
         Column(
             modifier = Modifier
@@ -467,6 +468,7 @@ fun AddEditSheet(
                     .background(colorScheme.surfaceVariant)
                     .border(1.dp, colorScheme.outlineVariant, dateShape)
                     .clickable(role = Role.Button) { showDatePicker = true }
+                    .semantics { contentDescription = "修改日期" }
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -553,32 +555,15 @@ fun AddEditSheet(
     }
 
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = DateTimeUtils.localDateToDatePickerMillis(draft.date),
+        ChineseDatePickerDialog(
+            initialDate = draft.date,
+            onDismiss = { showDatePicker = false },
+            onConfirm = { date ->
+                viewModel.onDateSelect(date)
+                errorMessage = null
+                showDatePicker = false
+            },
         )
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            viewModel.onDateSelect(DateTimeUtils.datePickerMillisToLocalDate(millis))
-                            errorMessage = null
-                        }
-                        showDatePicker = false
-                    },
-                ) {
-                    Text("确定")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text("取消")
-                }
-            },
-        ) {
-            DatePicker(state = datePickerState, showModeToggle = false)
-        }
     }
 
     if (showNewCategoryDialog) {
@@ -638,13 +623,15 @@ private fun CategoryPill(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(11.dp)
-    val categoryColor = colorFromHex(category.colorHex)
+    val palette = LocalThemePalette.current
+    val shape = RoundedCornerShape(13.dp)
+    val isDark = colorScheme.background.luminance() < 0.5f
+    val accentText = if (isDark) colorScheme.primary else colorFromHex(palette.primaryDeepHex)
     Row(
         modifier = modifier
-            .height(44.dp)
+            .height(46.dp)
             .clip(shape)
-            .background(if (selected) colorScheme.primaryContainer else colorScheme.surfaceVariant)
+            .background(if (selected) colorScheme.primaryContainer else colorFromHex(palette.surfaceVariantHex))
             .border(
                 width = 1.5.dp,
                 color = if (selected) colorScheme.primary else Color.Transparent,
@@ -655,23 +642,26 @@ private fun CategoryPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        // 原型 v0.4：分类胶囊里的图标统一中性蓝灰，选中后为主色实底。
         Box(
             modifier = Modifier
-                .size(24.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(categoryColor.copy(alpha = 0.16f)),
+                .size(26.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                    if (selected) colorScheme.primary else colorFromHex(palette.iconNeutralBackgroundHex),
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = categoryIcon(category),
                 contentDescription = null,
-                tint = categoryColor,
-                modifier = Modifier.size(14.dp),
+                tint = if (selected) colorScheme.onPrimary else colorFromHex(palette.iconNeutralTintHex),
+                modifier = Modifier.size(15.dp),
             )
         }
         Text(
             text = category.name,
-            color = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface,
+            color = if (selected) accentText else colorFromHex(palette.inkSecondaryHex),
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

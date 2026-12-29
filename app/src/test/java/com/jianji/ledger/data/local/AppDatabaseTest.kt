@@ -14,6 +14,9 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 
 @RunWith(RobolectricTestRunner::class)
 class AppDatabaseTest {
@@ -70,15 +73,59 @@ class AppDatabaseTest {
                 cats.map { it.builtinKey },
             )
             assertEquals(
-                listOf("#FF8A4C", "#3B9EF6", "#A78BFA", "#2BC7D6", "#6774FF", "#F472B6", "#F43F5E", "#F4B63F", "#94A3B8"),
+                listOf("#C07A4E", "#4E80BE", "#8578BE", "#4B9A99", "#1F55D6", "#B76D8C", "#BE6161", "#C29A3E", "#8B97A9"),
                 cats.map { it.color },
             )
             assertEquals((0..8).toList(), cats.map { it.sortOrder })
             assertTrue(cats.all { it.createdAt == now })
-            assertEquals("#6774FF", cats.first { it.builtinKey == "housing" }.color)
+            assertEquals("#1F55D6", cats.first { it.builtinKey == "housing" }.color)
             assertEquals("餐饮", db.categoryDao().getById(cats.first().id)!!.name)
         } finally {
             db.close()
+        }
+    }
+
+    @Test fun migration1To2UpdatesBuiltinAndCustomCategoryColors() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "migration-1-2-test.db"
+        context.deleteDatabase(name)
+        val config = SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(name)
+            .callback(object : SupportSQLiteOpenHelper.Callback(1) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "builtinKey TEXT, name TEXT NOT NULL, color TEXT NOT NULL, " +
+                            "sortOrder INTEGER NOT NULL, createdAt INTEGER NOT NULL)",
+                    )
+                    db.execSQL("INSERT INTO categories (builtinKey, name, color, sortOrder, createdAt) VALUES ('food', '餐饮', '#FF8A4C', 0, 1)")
+                    db.execSQL("INSERT INTO categories (builtinKey, name, color, sortOrder, createdAt) VALUES ('housing', '居住', '#6774FF', 4, 1)")
+                    db.execSQL("INSERT INTO categories (builtinKey, name, color, sortOrder, createdAt) VALUES (NULL, '咖啡', '#8B5CF6', -1, 1)")
+                    db.execSQL("INSERT INTO categories (builtinKey, name, color, sortOrder, createdAt) VALUES (NULL, '手工色', '#123456', -2, 1)")
+                }
+
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+            })
+            .build()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(config)
+        try {
+            val db = helper.writableDatabase
+            AppDatabase.MIGRATION_1_2.migrate(db)
+            val colors = db.query("SELECT name, color FROM categories ORDER BY id").use { c ->
+                generateSequence { if (c.moveToNext()) c.getString(0) to c.getString(1) else null }.toList()
+            }
+            assertEquals(
+                listOf(
+                    "餐饮" to "#C07A4E",
+                    "居住" to "#1F55D6",
+                    "咖啡" to "#8578BE",
+                    "手工色" to "#123456",
+                ),
+                colors,
+            )
+        } finally {
+            helper.close()
+            context.deleteDatabase(name)
         }
     }
 
@@ -152,10 +199,10 @@ class AppDatabaseTest {
         try {
             val dao = db.categoryDao()
             val customId = dao.insert(
-                CategoryEntity(builtinKey = null, name = "咖啡", color = "#8B5CF6", sortOrder = -1, createdAt = 10L),
+                CategoryEntity(builtinKey = null, name = "咖啡", color = "#1F55D6", sortOrder = -1, createdAt = 10L),
             )
             val secondId = dao.insert(
-                CategoryEntity(builtinKey = null, name = "奶茶", color = "#8B5CF6", sortOrder = -2, createdAt = 11L),
+                CategoryEntity(builtinKey = null, name = "奶茶", color = "#1F55D6", sortOrder = -2, createdAt = 11L),
             )
             assertEquals(listOf(secondId, customId), dao.getAll().take(2).map { it.id })
 
@@ -168,7 +215,7 @@ class AppDatabaseTest {
             assertEquals(99, dao.getById(customId)!!.sortOrder)
 
             try {
-                dao.insert(CategoryEntity(builtinKey = null, name = "咖啡", color = "#8B5CF6", sortOrder = 0, createdAt = 12L))
+                dao.insert(CategoryEntity(builtinKey = null, name = "咖啡", color = "#1F55D6", sortOrder = 0, createdAt = 12L))
                 fail("重复分类名应触发唯一约束")
             } catch (expected: SQLiteConstraintException) {
             }
@@ -191,7 +238,7 @@ class AppDatabaseTest {
             val foodId = categoryDao.getByBuiltinKey("food")!!.id
             val transportId = categoryDao.getByBuiltinKey("transport")!!.id
             val customId = categoryDao.insert(
-                CategoryEntity(builtinKey = null, name = "咖啡", color = "#8B5CF6", sortOrder = -1, createdAt = 10L),
+                CategoryEntity(builtinKey = null, name = "咖啡", color = "#1F55D6", sortOrder = -1, createdAt = 10L),
             )
 
             val id = expenseDao.insert(expense(2500, customId, 1_000L))
@@ -218,7 +265,7 @@ class AppDatabaseTest {
 
             // 删除被记录引用的分类后外键 SET NULL，记录变为待分类
             val custom2 = categoryDao.insert(
-                CategoryEntity(builtinKey = null, name = "咖啡2", color = "#8B5CF6", sortOrder = -1, createdAt = 10L),
+                CategoryEntity(builtinKey = null, name = "咖啡2", color = "#1F55D6", sortOrder = -1, createdAt = 10L),
             )
             val id2 = expenseDao.insert(expense(500, custom2, 2_000L))
             categoryDao.deleteById(custom2)

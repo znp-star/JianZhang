@@ -60,7 +60,7 @@ fun NewCategoryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = colorScheme.surface,
+        containerColor = colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = "新建分类",
@@ -224,7 +224,7 @@ fun CategoryNameDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = colorScheme.surface,
+        containerColor = colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = title,

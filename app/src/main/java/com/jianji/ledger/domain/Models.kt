@@ -16,11 +16,17 @@ enum class TxnType(val storageValue: String, val label: String) {
 
 enum class ThemeSetting { LIGHT, DARK, SYSTEM }
 
-enum class ThemePreset(val storageValue: String) {
-    INDIGO("indigo"),
-    VIOLET("violet"),
-    CORAL("coral"),
-    GOLD("gold"),
+enum class ThemePreset(val storageValue: String, val label: String) {
+    ROCK("rock", "岩蓝"),
+    SLATE("slate", "石墨"),
+    PINE("pine", "松雾"),
+    MONO("mono", "黑白"),
+}
+
+enum class FontSizeSetting(val storageValue: String, val label: String, val scale: Float) {
+    SMALL("small", "小", 0.92f),
+    NORMAL("normal", "标准", 1.0f),
+    LARGE("large", "大", 1.08f),
 }
 
 data class Category(
@@ -49,7 +55,8 @@ data class Expense(
 
 data class AppSettings(
     val themeSetting: ThemeSetting = ThemeSetting.LIGHT,
-    val themePreset: ThemePreset = ThemePreset.INDIGO,
+    val themePreset: ThemePreset = ThemePreset.ROCK,
+    val fontSize: FontSizeSetting = FontSizeSetting.NORMAL,
     val commonCategoryCount: Int = 6,
     val commonNotes: List<String> = emptyList(),
     val searchEnabled: Boolean = true,

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=0.4" />
 </head>
 <body>
   <!-- 内联 SVG 图标库（不使用 emoji 作为图标） -->
@@ -49,13 +49,16 @@
     <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="m7 14 4-4 3 2.5 4.5-5.5"/><circle cx="7" cy="14" r="1"/><circle cx="11" cy="10" r="1"/><circle cx="14" cy="12.5" r="1"/><circle cx="18.5" cy="7" r="1"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8Z"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></symbol>
   </svg>
 
   <div class="stage">
     <!-- 左侧：原型说明 / 设计系统 / 跳转 -->
     <aside class="side-panel" aria-label="原型说明">
       <div class="side-head">
-        <div class="side-eyebrow">交互原型 · v0.2（v1 规划）</div>
+        <div class="side-eyebrow">交互原型 · v0.4（雾面玻璃版）</div>
         <h1>简账</h1>
         <p class="side-desc">只记支出的本机记账 App。v1 先做好手动记一笔、离线语音记一笔、月度与统计、搜索和备份；自动记账延后到后续版本。下面是可点击原型与设计说明。</p>
       </div>
@@ -67,12 +70,12 @@
           <button id="themeDark" class="seg-btn" onclick="setTheme('dark')">夜间</button>
         </div>
         <div class="token-row">
-          <div class="swatch" style="--sw:#6774FF"><span>靛蓝</span><code>#6774FF</code></div>
-          <div class="swatch" style="--sw:#7C5CFF"><span>紫罗兰</span><code>#7C5CFF</code></div>
-          <div class="swatch" style="--sw:#F0644B"><span>珊瑚橙</span><code>#F0644B</code></div>
-          <div class="swatch" style="--sw:#D9B767"><span>黑金</span><code>#D9B767</code></div>
+          <div class="swatch" style="--sw:#1F55D6"><span>岩蓝</span><code>#1F55D6</code></div>
+          <div class="swatch" style="--sw:#4A5568"><span>石墨</span><code>#4A5568</code></div>
+          <div class="swatch" style="--sw:#3E6B5E"><span>松雾</span><code>#3E6B5E</code></div>
+          <div class="swatch" style="--sw:#2F3338"><span>黑白</span><code>#2F3338</code></div>
         </div>
-        <p class="side-note">4 套预设主题可随时切换：靛蓝 / 紫罗兰 / 珊瑚橙 / 黑金（默认靛蓝）。每套都支持日间、夜间与跟随系统；适度圆角卡片、柔和阴影、Manrope 数字。参考 Dribbble 个人财务 / 记账类 App 的现代卡片化与环形图表达，并按 ui-ux-pro-max 规范检查对比度、44px 触控区、焦点态与 reduced-motion。</p>
+        <p class="side-note">外观设置参考成熟工具类 App：浅色 / 深色 / 跟随系统三张大卡切换；字号分小 / 标准 / 大三档，实时缩放手机内文字；4 套主题只替换强调色、背景统一雾蓝（岩蓝 / 石墨 / 松雾 / 黑白）。雾面玻璃卡片、单一主色强调、琥珀点睛、Manrope 等宽数字。</p>
       </div>
 
       <div class="side-card">
@@ -126,9 +129,6 @@
           </main>
 
           <nav class="tabbar" id="tabbar" aria-label="主导航">
-            <svg class="tabbar-bg" viewBox="0 0 350 84" preserveAspectRatio="none" aria-hidden="true">
-              <path class="bar-shape" d="M 24 84 L 326 84 A 24 24 0 0 0 350 60 L 350 48 A 24 24 0 0 0 326 24 L 228 24 C 219 24 214 21 210 15 C 203 5 191 2 175 2 C 159 2 147 5 140 15 C 136 21 131 24 122 24 L 24 24 A 24 24 0 0 0 0 48 L 0 60 A 24 24 0 0 0 24 84 Z"/>
-            </svg>
             <button class="tab" data-tab="home" onclick="go('home')">
               <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>月度</span>
             </button>
@@ -160,6 +160,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=0.4"></script>
 </body>
 </html>
