@@ -55,9 +55,9 @@
     <!-- 左侧：原型说明 / 设计系统 / 跳转 -->
     <aside class="side-panel" aria-label="原型说明">
       <div class="side-head">
-        <div class="side-eyebrow">交互原型 · v0.1</div>
+        <div class="side-eyebrow">交互原型 · v0.2（v1 规划）</div>
         <h1>简账</h1>
-        <p class="side-desc">只记支出的本机记账 App。微信 / 支付宝自动记账、离线语音记一笔、月度占比一眼看清。下面是可点击原型与设计说明。</p>
+        <p class="side-desc">只记支出的本机记账 App。v1 先做好手动记一笔、离线语音记一笔、月度与统计、搜索和备份；自动记账延后到后续版本。下面是可点击原型与设计说明。</p>
       </div>
 
       <div class="side-card">
@@ -82,23 +82,21 @@
           <button data-go="stats" class="jump-btn"><span>02</span>统计图表</button>
           <button data-go="calendar" class="jump-btn"><span>03</span>日期视图</button>
           <button data-go="home" data-action="add" class="jump-btn"><span>04</span>记一笔 · 语音</button>
-          <button data-go="auto" class="jump-btn"><span>05</span>自动记账</button>
-          <button data-go="audit" class="jump-btn"><span>06</span>抽查明细</button>
-          <button data-go="settings" class="jump-btn"><span>07</span>设置 / 数据</button>
-          <button data-go="debug" class="jump-btn"><span>08</span>调试页</button>
+          <button data-go="auto" class="jump-btn"><span>05</span>自动记账（后续）</button>
+          <button data-go="settings" class="jump-btn"><span>06</span>设置 / 数据</button>
         </div>
-        <p class="side-note">也可以直接在手机里点：首页专注总额与明细，点首页顶部的“2026年12月”日期或底部“统计”打开统计页（日历、支出占比、消费趋势折线图）；点“去分类”、点任意记录编辑、左滑首页记录显示删除图标（统计页的当天明细不可删除）、点底部正中凸起的“＋”记一笔或语音录入。</p>
+        <p class="side-note">也可以直接在手机里点：首页专注总额与明细，点首页顶部的“2026年12月”日期或底部“统计”打开统计页（日历、支出占比、消费趋势折线图）；点“去分类”、点任意记录编辑、左滑首页记录显示删除图标（统计页的当天明细不可删除）、点底部正中凸起的“＋”手动或语音记一笔。底部“自动记账”在 v1 为占位页，显示“后续版本提供”。</p>
       </div>
 
       <div class="side-card">
-        <div class="side-card-title">已确认的交互要点</div>
+        <div class="side-card-title">v1 规划的交互要点</div>
         <ul class="question-list">
+          <li>v1 范围：手动记一笔 + 离线语音记一笔、月度首页、统计、账单搜索、分类管理、CSV / JSON、检查更新；自动记账延后到后续版本。</li>
+          <li>底部“自动记账”暂为占位页；v1 不申请无障碍、通知使用权、常驻前台服务等权限，不读取其他应用页面或通知。</li>
           <li>首页只展示本月总支出、待分类提醒与明细；图表集中在统计页。</li>
           <li>点首页月份文字进入统计页；日历、占比与月趋势跟随所选月份（周趋势以今天为终点，年趋势以当前自然年为终点）。</li>
-          <li>首页、搜索、抽查、日期视图的记录行左滑显示删除图标，删除需二次确认；<strong>统计页选中的当天明细不可删除</strong>，仅可点击编辑（可改日期，只到天）。</li>
-          <li>编辑弹层不提供删除按钮和“不计入支出”；转账 / 红包可设“对方以后不算支出”。</li>
-          <li>分类管理中点击分类可改名，按住左侧手柄可拖拽排序；内置不可删，自建可删。</li>
-          <li>联网仅用于检查更新与下载安装包；账本、语音与统计完全在本机处理。</li>
+          <li>首页、搜索、日期视图的记录行左滑显示删除图标，删除需二次确认；统计页选中的当天明细不可删除，仅可点击编辑（可改日期，只到天）。</li>
+          <li>分类管理中点击分类可改名，按住左侧手柄可拖拽排序；内置不可删，自建可删。联网仅用于检查更新与下载安装包。</li>
         </ul>
       </div>
     </aside>

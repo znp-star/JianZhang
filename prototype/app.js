@@ -179,6 +179,18 @@ const state = {
   undoCb: null
 };
 
+// v1 范围：自动记账延后到后续版本，演示数据统一改为手动 / 语音消费记录
+state.records.forEach(r => {
+  if (r.type !== 'PAYMENT') {
+    r.type = 'PAYMENT';
+    r.merchant = String(r.merchant || '').replace(/^转账给\s*/, '').replace(/（红包）$/, ' 红包');
+  }
+  r.source = (r.source === 'voice' || !r.cat) ? 'voice' : 'manual';
+  r.app = '';
+  r.hasOrderNo = false;
+  r.refunded = 0;
+});
+
 /* ============================== 工具函数 ============================== */
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -450,7 +462,6 @@ function buildSpendingCardHtml(first) {
   const recs = monthRecords();
   const s = summarize(recs);
   const entries = Object.entries(s.byCat).sort((a, b) => b[1] - a[1]);
-  const autoCount = recs.filter(isAuto).length;
 
   let donutBg = 'var(--surface-3)';
   if (s.total > 0 && entries.length) {
@@ -476,8 +487,7 @@ function buildSpendingCardHtml(first) {
   }).join('');
 
   return '<section class="card" id="spendCard"' + (first ? ' style="margin-top:0"' : '') + '>' +
-    '<div class="sec-head"><div class="sec-title">支出占比 <span class="muted-count">' + (entries.some(([k]) => k === 'pending') ? '9 类 + 待分类' : entries.length + ' 项') + '</span></div>' +
-      '<button class="sec-link" onclick="go(\'auto\')">自动记账 ' + autoCount + ' 笔 <svg class="icon"><use href="#i-chev-right"/></svg></button></div>' +
+    '<div class="sec-head"><div class="sec-title">支出占比 <span class="muted-count">' + entries.length + ' 项</span></div></div>' +
     '<div class="chart-wrap">' +
       '<div class="donut" style="background:' + donutBg + '"><div class="donut-center"><strong>' + entries.length + '</strong><span>项支出</span></div></div>' +
       '<div class="legend">' + legendTop + '</div>' +
@@ -545,10 +555,9 @@ function renderHome() {
           '<button class="month-btn" onclick="changeMonth(1)" ' + (canNext ? '' : 'disabled') + ' aria-label="下个月"><svg class="icon"><use href="#i-chev-right"/></svg></button>' +
         '</div></div>' +
       '<div class="hero-amount"><span class="cur">¥</span>' + (Math.round(s.total * 100) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</div>' +
-      '<div class="hero-sub">' + (s.pending > 0 ? '含待分类 ' + fmt(s.pending) + ' · 退款已扣除' : '退款已扣除 · 只统计计入支出的记录') + '</div>' +
+      '<div class="hero-sub">' + (s.pending > 0 ? '含待分类 ' + fmt(s.pending) + ' · 只统计本月支出' : '只统计本月支出记录') + '</div>' +
       '<div class="hero-chips">' +
-        '<div class="hero-chip"><span>消费</span><strong>' + fmt(s.consumption) + '</strong></div>' +
-        '<div class="hero-chip"><span>转账 / 红包</span><strong>' + fmt(s.transfer) + '</strong></div>' +
+        '<div class="hero-chip"><span>消费</span><strong>' + fmt(s.total) + '</strong></div>' +
       '</div>' +
     '</section>' +
     pendingHtml +
@@ -918,79 +927,25 @@ function selectCalDay(ds, ctx) {
   }, 30);
 }
 
-/* ============================== 渲染：自动记账 ============================== */
+/* ============================== 渲染：自动记账（v1 占位页） ============================== */
 function renderAuto() {
-  const recs = monthRecords();
-  const autoRecs = recs.filter(isAuto);
-  const autoTotal = round2(autoRecs.reduce((s, r) => s + netOf(r), 0));
-  const autoPending = autoRecs.filter(r => !r.cat);
-  const noOrder = autoRecs.filter(r => !r.hasOrderNo);
-  const refunded = autoRecs.filter(r => (r.refunded || 0) > 0);
-  const autoTransfer = round2(autoRecs.filter(r => r.type !== 'PAYMENT').reduce((s, r) => s + netOf(r), 0));
-  const autoConsume = round2(autoTotal - autoTransfer);
-  const running = state.channels.a11y || state.channels.notif;
-  const ruleCount = rules.length;
-  const excludeCount = rules.filter(r => r.action === 'EXCLUDE').length;
-
-  const checkRow = (ok, title, sub, stateText) =>
-    '<div class="check-row">' +
-      '<span class="check-ico' + (ok ? '' : ' warn') + '"><svg class="icon"><use href="#' + (ok ? 'i-check' : 'i-alert') + '"/></svg></span>' +
-      '<span class="check-main"><strong>' + title + '</strong><span>' + sub + '</span></span>' +
-      '<span class="check-state' + (ok ? '' : ' warn') + '">' + stateText + '</span></div>';
-
-  const switchRow = (key, title, sub) =>
-    '<div class="switch-row"><span class="switch-main"><strong>' + title + '</strong><span>' + sub + '</span></span>' +
-    '<button class="switch' + (state.channels[key] ? ' on' : '') + '" role="switch" aria-checked="' + (state.channels[key] ? 'true' : 'false') + '" aria-label="' + title + '" onclick="toggleChannel(\'' + key + '\')"></button></div>';
-
   document.getElementById('screen-auto').innerHTML =
     '<div class="page-head">' +
-      '<div class="page-title-wrap"><h1 class="page-title">自动记账</h1><div class="page-sub">' + monthLabel(monthKey()) + ' · 微信 &amp; 支付宝</div></div>' +
-      '<span class="status-pill' + (running ? '' : ' off') + '"><span class="pulse-dot"></span>' + (running ? '运行中' : '已暂停') + '</span>' +
+      '<div class="page-title-wrap"><h1 class="page-title">自动记账</h1><div class="page-sub">后续版本提供</div></div>' +
+      '<span class="status-pill off"><span class="pulse-dot"></span>暂未开放</span>' +
     '</div>' +
-    '<section class="auto-hero">' +
-      '<div class="auto-hero-label">本月自动记账</div>' +
-      '<div class="auto-hero-main"><div class="auto-hero-num"><span style="font-size:20px">¥</span>' +
-        autoTotal.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
-        '<small>' + autoRecs.length + ' 笔</small></div>' +
-        '<button class="auto-check-btn" onclick="go(\'audit\')">抽查明细<svg class="icon"><use href="#i-chev-right"/></svg></button></div>' +
-      '<div class="auto-stats">' +
-        '<div class="stat-tile"><b>' + noOrder.length + '</b><span>无单号</span></div>' +
-        '<div class="stat-tile"><b>' + autoPending.length + '</b><span>待分类</span></div>' +
-        '<div class="stat-tile"><b>' + refunded.length + '</b><span>已退款</span></div>' +
-      '</div>' +
-      '<div class="auto-split"><span>消费 <b>' + fmt(autoConsume) + '</b></span><span>转账 / 红包 <b>' + fmt(autoTransfer) + '</b></span></div>' +
+    '<section class="card" style="margin-top:0;text-align:center;padding:26px 18px 22px">' +
+      '<span class="empty-ico" style="width:56px;height:56px;border-radius:18px;margin:0 auto 12px"><svg class="icon" style="width:26px;height:26px"><use href="#i-bolt"/></svg></span>' +
+      '<h2 style="margin:0 0 6px;font-size:16px;font-weight:800">自动记账将在后续版本开放</h2>' +
+      '<p style="margin:0;font-size:12px;line-height:1.75;color:var(--muted)">当前版本只做手动记一笔与离线语音记一笔：不读取微信、支付宝或其他应用的页面与通知，也不需要无障碍、通知使用权等权限。账本、分类、统计、搜索、备份与更新均可正常使用。</p>' +
+      '<div class="sheet-actions" style="margin-top:14px"><button type="button" class="btn btn-primary btn-block" onclick="openAddSheet()"><svg class="icon"><use href="#i-plus"/></svg>记一笔</button></div>' +
     '</section>' +
-
     '<section class="card">' +
-      '<div class="sec-head"><div class="sec-title">权限与保活</div><span class="muted-count" style="font-size:11px;color:var(--muted)">小米 14 · HyperOS</span></div>' +
-      '<div class="check-list">' +
-        checkRow(state.channels.a11y, '无障碍服务', '读取微信 / 支付宝支付、转账、红包页面（主通道）', state.channels.a11y ? '已开启' : '已暂停') +
-        checkRow(state.channels.notif, '通知使用权', '在别的 App 唤起支付、免密扣款时补抓', state.channels.notif ? '已开启' : '已关闭') +
-        checkRow(true, '自启动', '允许简账在后台被系统拉起', '已允许') +
-        checkRow(true, '省电策略', '设为“无限制”，避免后台被清理', '无限制') +
-      '</div>' +
-      '<div style="margin-top:8px"><button class="text-btn" style="padding-left:0" onclick="openGuide()">查看小米 / HyperOS 设置指引 <svg class="icon"><use href="#i-chev-right"/></svg></button></div>' +
-      '<div class="note-line"><svg class="icon"><use href="#i-shield"/></svg><span>自动跳过密码页、聊天页与非支付页面；原始页面文本默认不落盘。部分系统版本下无障碍可能一段时间后失效，可回来查看状态并重新开启。</span></div>' +
-    '</section>' +
-
-    '<section class="card">' +
-      '<div class="sec-head"><div class="sec-title">采集通道</div></div>' +
-      switchRow('a11y', '无障碍采集', '主通道：只读微信、支付宝的支付 / 转账 / 红包页面') +
-      switchRow('notif', '通知兜底', '只保留官方支付类通知；关闭后其他 App 唤起支付、免密扣款更容易漏记') +
-      switchRow('persist', '常驻状态通知', '显示“自动记账运行中”通知，提高后台存活率；可关闭') +
-      (!state.channels.notif ? '<div class="note-line"><svg class="icon" style="color:var(--amber)"><use href="#i-alert"/></svg><span>已关闭通知兜底：“其他 App 唤起支付 / 免密扣款”可能漏记，可用语音或手动补记。</span></div>' : '') +
-    '</section>' +
-
-    '<div class="row-card">' +
-      '<button class="row-btn" onclick="openMemory()">' +
-        '<span class="row-ico green"><svg class="icon"><use href="#i-spark"/></svg></span>' +
-        '<span class="row-main"><span class="row-title">商户与对方记忆</span><span class="row-sub">' + ruleCount + ' 条规则' + (excludeCount ? ' · ' + excludeCount + ' 条“不算支出”' : '') + ' · 选过一次就记住</span></span>' +
-        '<span class="chev"><svg class="icon"><use href="#i-chev-right"/></svg></span></button>' +
-      '<button class="row-btn" onclick="go(\'debug\')">' +
-        '<span class="row-ico"><svg class="icon"><use href="#i-bug"/></svg></span>' +
-        '<span class="row-main"><span class="row-title">调试与采集日志</span><span class="row-sub">粘贴文本测试解析 · 最近抓到的原始文本</span></span>' +
-        '<span class="chev"><svg class="icon"><use href="#i-chev-right"/></svg></span></button>' +
-    '</div>';
+      '<div class="sec-head"><div class="sec-title">当前版本支持</div></div>' +
+      '<div class="note-line" style="margin-top:0"><svg class="icon"><use href="#i-check"/></svg><span>手动记一笔：金额、分类、日期（只到天）、备注，两步完成。</span></div>' +
+      '<div class="note-line"><svg class="icon"><use href="#i-mic"/></svg><span>离线语音记一笔：说一句“午饭 25”，本地拆出金额与分类，可先确认或直接入账并撤销。</span></div>' +
+      '<div class="note-line"><svg class="icon"><use href="#i-grid"/></svg><span>月度首页、统计（月历 / 占比 / 趋势）、账单搜索、分类管理、CSV / JSON 备份恢复。</span></div>' +
+    '</section>';
 }
 
 /* ============================== 渲染：抽查明细 ============================== */
@@ -1085,14 +1040,6 @@ function renderSettings() {
         '<span class="row-ico"><svg class="icon"><use href="#i-tag"/></svg></span>' +
         '<span class="row-main"><span class="row-title">分类管理</span><span class="row-sub">' + CAT_KEYS.length + ' 个分类 · 点击改名、拖拽排序，自建可删除</span></span>' +
         '<span class="chev"><svg class="icon"><use href="#i-chev-right"/></svg></span></button>' +
-      '<button class="row-btn" onclick="openMemory()">' +
-        '<span class="row-ico green"><svg class="icon"><use href="#i-spark"/></svg></span>' +
-        '<span class="row-main"><span class="row-title">记忆管理</span><span class="row-sub">' + rules.length + ' 条规则 · 商户 / 对方与群</span></span>' +
-        '<span class="chev"><svg class="icon"><use href="#i-chev-right"/></svg></span></button>' +
-      '<button class="row-btn" onclick="go(\'auto\')">' +
-        '<span class="row-ico amber"><svg class="icon"><use href="#i-bolt"/></svg></span>' +
-        '<span class="row-main"><span class="row-title">自动记账</span><span class="row-sub">微信 + 支付宝 · 无障碍主通道 + 通知兜底</span></span>' +
-        '<span class="chev"><svg class="icon"><use href="#i-chev-right"/></svg></span></button>' +
       '<div class="switch-row no-border">' +
         '<span class="row-ico green"><svg class="icon"><use href="#i-mic"/></svg></span>' +
         '<span class="switch-main"><strong>语音直接入账</strong><span>开启后，语音解析成功直接保存并可撤销；关闭时先填表单确认</span></span>' +
@@ -1108,7 +1055,7 @@ function renderSettings() {
         '<span class="chev"><svg class="icon"><use href="#i-chev-right"/></svg></span></button>' +
       '<button class="row-btn" onclick="backupJSON()">' +
         '<span class="row-ico"><svg class="icon"><use href="#i-file"/></svg></span>' +
-        '<span class="row-main"><span class="row-title">备份 JSON</span><span class="row-sub">记录、分类、记忆规则与设置 · 不含调试日志</span></span>' +
+        '<span class="row-main"><span class="row-title">备份 JSON</span><span class="row-sub">记录、分类与设置 · 不含调试日志</span></span>' +
         '<span class="chev"><svg class="icon"><use href="#i-chev-right"/></svg></span></button>' +
       '<button class="row-btn" onclick="restoreJSON()">' +
         '<span class="row-ico amber"><svg class="icon"><use href="#i-upload"/></svg></span>' +
@@ -1119,8 +1066,8 @@ function renderSettings() {
     '<div class="privacy-card">' +
       '<span class="privacy-ico"><svg class="icon"><use href="#i-shield"/></svg></span>' +
       '<div class="privacy-main"><strong>隐私保护</strong>' +
-        '<p>账本数据只存在本机，自动记账自动跳过密码页、聊天页与非支付页面；原始页面文本默认不落盘。</p>' +
-        '<button class="row-action-btn" onclick="openPrivacyInfo()">查看权限与自动记账说明 ›</button></div>' +
+        '<p>账本数据只存在本机；当前版本只做手动与离线语音记账，不读取其他应用页面或通知；只有检查更新会联网。</p>' +
+        '<button class="row-action-btn" onclick="openPrivacyInfo()">查看隐私与权限说明 ›</button></div>' +
     '</div>' +
 
     '<div class="group-label">关于与更新</div>' +
@@ -1136,7 +1083,7 @@ function renderSettings() {
         '<span class="chev"><svg class="icon"><use href="#i-chev-right"/></svg></span></button>' +
     '</div>' +
 
-    '<div class="version-line">简账 · 交互原型 v0.1 · 数据为演示样例</div>';
+    '<div class="version-line">简账 · 交互原型 v0.2（v1 规划） · 数据为演示样例</div>';
 }
 /* ============================== 账单搜索 ============================== */
 function toggleSearchEnabled() {
@@ -1513,15 +1460,11 @@ function renderAddSheet() {
 
   let editExtras = '';
   if (editing) {
-    const auto = isAuto(editing);
     editExtras =
       '<div class="info-strip" style="margin-top:2px">' +
-        '<span class="tag ' + (editing.source === 'a11y' ? 'ok' : editing.source === 'notif' ? 'info' : 'refund') + '">' + sourceLabel(editing) + (editing.app ? ' · ' + editing.app : '') + '</span>' +
+        '<span class="tag refund">' + sourceLabel(editing) + '</span>' +
         '<span class="tag refund">' + txnLabel(editing) + '</span>' +
-        (auto ? (editing.hasOrderNo ? '<span class="tag refund">有单号</span>' : '<span class="tag warn">无单号</span>') : '') +
-        (editing.refunded > 0 ? '<span class="tag refund">已退 ' + fmt(editing.refunded) + '</span>' : '') +
-      '</div>' +
-      (editing.type !== 'PAYMENT' && cleanKey(editing) ? '<div class="edit-actions"><button type="button" class="btn btn-danger btn-block" onclick="excludeCounterparty()">对方以后不算</button></div>' : '');
+      '</div>';
   }
 
   o.innerHTML =
@@ -2259,14 +2202,14 @@ function openGuide() {
 
 function openPrivacyInfo() {
   const blocks = [
-    ['账本与语音离线处理', '记账、月度统计、语音识别和调试日志都在本机完成，账本数据不会上传；联网仅用于“检查更新”（访问 GitHub Releases 获取版本信息与安装包），不会上传任何账本、语音或使用数据。'],
-    ['自动过滤敏感页面', '含“支付密码 / 请输入密码 / 安全键盘”等字样或密码输入框的页面整页跳过；聊天界面、聊天消息通知、非支付页面一律不保存文字。'],
-    ['只存解析结果', '自动记账只保留金额、商户 / 对方、时间、单号等解析结果；原始页面文本默认不落盘，仅当手动开启调试模式时才在本机保留最近 200 条采集日志原文，可一键清空，且不会进入备份或导出。'],
-    ['权限可单独关闭', '无障碍采集、通知兜底、常驻状态通知都有独立开关；关闭通知兜底只是让“其他 App 唤起支付、免密扣款”更容易漏记。'],
+    ['账本与语音离线处理', '记账、月度统计、语音识别都在本机完成，账本与语音数据不会上传；联网仅用于“检查更新”（访问 GitHub Releases 获取版本信息与安装包），不会上传任何账本、语音或使用数据。'],
+    ['当前版本不读取屏幕与通知', '第一版只提供手动记账与离线语音记账，不申请无障碍、通知使用权或常驻前台服务权限，不读取微信、支付宝或其他应用的页面和通知。'],
+    ['权限最小化', '仅在使用语音时申请麦克风权限；待分类提醒需要通知权限（可拒绝，应用内仍会提示）；检查更新与安装更新需要网络与“安装未知应用”权限。'],
+    ['自动记账后续版本提供', '自动记账（微信 / 支付宝）将在兼容性验证完成后通过更新加入；届时会在应用内单独说明新增权限与数据处理方式，由你决定是否开启。'],
     ['导出与备份自控', '只有你手动点导出 CSV / 备份 JSON 时才会写出文件；恢复 JSON 会先完整校验，再在单个事务中整库覆盖，失败时保留原数据。']
   ].map((s, i) => '<div class="info-block"><span class="info-num">' + (i + 1) + '</span><div><strong>' + s[0] + '</strong><span>' + s[1] + '</span></div></div>').join('');
   openInfoSheet(sheetHead('隐私与权限说明', '数据只在这台手机 · 只记支出') + blocks +
-    '<p class="info-foot">无障碍和通知使用权是 Android 的系统级权限；简账通过包名限定与页面过滤把范围收窄到微信、支付宝的支付相关页面。安装包内仍可在系统设置中核实权限列表与流量使用。</p>' +
+    '<p class="info-foot">安装包内仍可在系统设置中核实权限列表与流量使用；除检查更新外，应用不发起任何网络请求。</p>' +
     '<div class="sheet-actions"><button type="button" class="btn btn-ghost btn-block" onclick="closeOverlay(\'overlayInfo\')">关闭</button></div>');
 }
 
@@ -2311,5 +2254,5 @@ function renderAll() {
     }
   }
   const initial = (location.hash || '').replace('#', '');
-  if (['stats', 'calendar', 'auto', 'audit', 'settings', 'debug'].includes(initial)) go(initial);
+  if (['stats', 'calendar', 'auto', 'settings'].includes(initial)) go(initial);
 })();
