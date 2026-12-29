@@ -77,7 +77,7 @@ AAR 内容（解压核对）：
 ## 3. 体积说明
 
 - 模型资源合计 239,549,806 bytes（约 228.5 MiB）。
-- 当前 debug APK（含 sherpa-onnx AAR 全部四个 ABI 的 native 库 + 未压缩模型）实测约 454,330,396 bytes（约 433.3 MiB）。
+- 当前 debug APK（含 sherpa-onnx AAR 全部四个 ABI 的 native 库 + 未压缩模型）实测约 454,848,295 bytes（约 433.8 MiB，2026-12-29 M2 验收构建）。
   其中官方 AAR 的四个 ABI native 库解压后合计约 156 MB，模型约 239 MB；计划中“约 230MB 级别”仅指模型资源体积。
   后续如需压缩安装包，可在 `build.gradle.kts` 通过 `abiFilters` 仅保留 `arm64-v8a`（真机）/`x86_64`（模拟器），本任务未做该裁剪。
 
