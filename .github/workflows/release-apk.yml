@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -71,6 +73,16 @@ jobs:
           pathlib.Path("keystore.properties").write_text(content, encoding="utf-8")
           print("keystore.properties written")
           PY
+
+      - name: Verify voice model (Git LFS)
+        run: |
+          MODEL=app/src/main/assets/sensevoice-small-int8/model.int8.onnx
+          SIZE=$(stat -c%s "$MODEL")
+          echo "voice model size: $SIZE bytes"
+          if [ "$SIZE" -lt 200000000 ]; then
+            echo "语音模型未从 Git LFS 拉取完整（仅 $SIZE bytes），中止发布" >&2
+            exit 1
+          fi
 
       - name: Build signed release APK
         run: |
