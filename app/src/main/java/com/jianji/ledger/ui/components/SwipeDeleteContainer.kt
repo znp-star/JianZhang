@@ -52,7 +52,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val RevealWidth = 76.dp
-private val DeleteBackingWidth = 92.dp // 可见 76dp + 左侧 16dp 垫在内容圆角下方
 private val RowCornerSize = 12.dp
 private val RowShape = RoundedCornerShape(RowCornerSize)
 
@@ -174,6 +173,7 @@ private fun EnabledSwipeDeleteContainer(
             // 仅滑开/拖动中才渲染红色删除层，静止状态不进入组合与语义树，也不会透出红色。
             if (state.offsetX < 0f) {
                 DeleteLayer(
+                    state = state,
                     onDelete = {
                         close()
                         onDelete()
@@ -205,13 +205,21 @@ private fun EnabledSwipeDeleteContainer(
 }
 
 @Composable
-private fun BoxScope.DeleteLayer(onDelete: () -> Unit) {
+private fun BoxScope.DeleteLayer(
+    state: SwipeDeleteState,
+    onDelete: () -> Unit,
+) {
     val colorScheme = MaterialTheme.colorScheme
+    // 红色删除层宽度只跟随已滑开的距离，不再向内容下方多垫 16dp；
+    // 否则半透明玻璃记录行会把底下的红色透出来，看起来像占用了金额区域。
+    val visibleWidth = with(LocalDensity.current) {
+        (-state.offsetX).coerceIn(0f, RevealWidth.toPx()).toDp()
+    }
     Box(modifier = Modifier.matchParentSize()) {
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .width(DeleteBackingWidth)
+                .width(visibleWidth)
                 .fillMaxHeight()
                 .clip(
                     RoundedCornerShape(
@@ -223,8 +231,7 @@ private fun BoxScope.DeleteLayer(onDelete: () -> Unit) {
                 )
                 .background(colorScheme.error)
                 .clickable(role = Role.Button, onClick = onDelete)
-                .semantics { contentDescription = "删除" }
-                .padding(start = 16.dp),
+                .semantics { contentDescription = "删除" },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

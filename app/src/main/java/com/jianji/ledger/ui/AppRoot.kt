@@ -76,6 +76,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 
 enum class MainTab { HOME, AUTO, STATS, SETTINGS }
 
@@ -214,6 +218,30 @@ fun AppRoot(
         val directSaveOutcome by addEditViewModel.directSaveOutcome.collectAsStateWithLifecycle()
         val updateState by updateViewModel.state.collectAsStateWithLifecycle()
 
+        // 主界面支持左右滑动切换：首页 ↔ 自动记账 ↔ 统计 ↔ 设置。
+        val pagerState = rememberPagerState(
+            initialPage = tab.ordinal,
+            pageCount = { MainTab.entries.size },
+        )
+        val selectTab: (MainTab) -> Unit = { nextTab ->
+            if (nextTab == MainTab.STATS && tab != MainTab.STATS) {
+                homeViewModel.uiState.value?.month?.let { statsViewModel.jumpToMonth(it) }
+            }
+            tab = nextTab
+            if (pagerState.currentPage != nextTab.ordinal || pagerState.isScrollInProgress) {
+                appScope.launch { pagerState.animateScrollToPage(nextTab.ordinal) }
+            }
+        }
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.settledPage }.collectLatest { page ->
+                val settledTab = MainTab.entries[page]
+                if (settledTab == MainTab.STATS && tab != MainTab.STATS) {
+                    homeViewModel.uiState.value?.month?.let { statsViewModel.jumpToMonth(it) }
+                }
+                tab = settledTab
+            }
+        }
+
         // 通知点击进入：打开待分类弹层并定位对应记录，消费后清空 Intent 状态。
         LaunchedEffect(pendingExpenseId) {
             val focusId = pendingExpenseId ?: return@LaunchedEffect
@@ -264,10 +292,7 @@ fun AppRoot(
             showAddEditSheet = true
         }
         // 进入统计 Tab 时把首页当前所看月份同步给统计页（含首页月份文字、明细“统计 ›”与底部栏入口）。
-        val openStats: () -> Unit = {
-            homeViewModel.uiState.value?.month?.let { statsViewModel.jumpToMonth(it) }
-            tab = MainTab.STATS
-        }
+        val openStats: () -> Unit = { selectTab(MainTab.STATS) }
 
         BackHandler(enabled = overlay != null) {
             overlay = null
@@ -294,9 +319,7 @@ fun AppRoot(
                     if (overlay == null) {
                         AppBottomBar(
                             selected = tab,
-                            onSelect = { nextTab ->
-                                if (nextTab == MainTab.STATS) openStats() else tab = nextTab
-                            },
+                            onSelect = { nextTab -> selectTab(nextTab) },
                             onAdd = openAddSheet,
                         )
                     }
@@ -309,42 +332,47 @@ fun AppRoot(
                 ) {
                     val currentOverlay = overlay
                     if (currentOverlay == null) {
-                        when (tab) {
-                            MainTab.HOME -> HomeScreen(
-                                viewModel = homeViewModel,
-                                searchEnabled = settings.searchEnabled,
-                                onSearch = {
-                                    searchViewModel.clearQuery()
-                                    overlay = AppOverlay.Search
-                                },
-                                onAdd = openAddSheet,
-                                onOpenStats = openStats,
-                                onEdit = openEditSheet,
-                                onPickPending = {
-                                    pendingPickerViewModel.setFocusId(null)
-                                    showPendingPicker = true
-                                },
-                                onClearFilter = { homeViewModel.setFilter(HomeFilter.All) },
-                            )
-                            MainTab.AUTO -> AutoPlaceholderScreen(onAdd = openAddSheet)
-                            MainTab.STATS -> StatsScreen(
-                                viewModel = statsViewModel,
-                                onSelectFilter = { filter ->
-                                    // 先同步首页到统计页当前月份（会清空筛选），再设置图例对应筛选，保证筛选不被清掉。
-                                    statsViewModel.uiState.value?.month?.let { homeViewModel.jumpToMonth(it) }
-                                    homeViewModel.setFilter(filter)
-                                    tab = MainTab.HOME
-                                },
-                                onOpenDateView = { month -> overlay = AppOverlay.DateView(month) },
-                                onEdit = openEditSheet,
-                            )
-                            MainTab.SETTINGS -> SettingsScreen(
-                                viewModel = settingsViewModel,
-                                updateViewModel = updateViewModel,
-                                appVersionName = appVersionName,
-                                onOpenCategoryManage = { showCategoryManage = true },
-                                onOpenPrivacy = { showPrivacy = true },
-                            )
+                        HorizontalPager(
+                            state = pagerState,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { page ->
+                            when (MainTab.entries[page]) {
+                                MainTab.HOME -> HomeScreen(
+                                    viewModel = homeViewModel,
+                                    searchEnabled = settings.searchEnabled,
+                                    onSearch = {
+                                        searchViewModel.clearQuery()
+                                        overlay = AppOverlay.Search
+                                    },
+                                    onAdd = openAddSheet,
+                                    onOpenStats = openStats,
+                                    onEdit = openEditSheet,
+                                    onPickPending = {
+                                        pendingPickerViewModel.setFocusId(null)
+                                        showPendingPicker = true
+                                    },
+                                    onClearFilter = { homeViewModel.setFilter(HomeFilter.All) },
+                                )
+                                MainTab.AUTO -> AutoPlaceholderScreen(onAdd = openAddSheet)
+                                MainTab.STATS -> StatsScreen(
+                                    viewModel = statsViewModel,
+                                    onSelectFilter = { filter ->
+                                        // 先同步首页到统计页当前月份（会清空筛选），再设置图例对应筛选，保证筛选不被清掉。
+                                        statsViewModel.uiState.value?.month?.let { homeViewModel.jumpToMonth(it) }
+                                        homeViewModel.setFilter(filter)
+                                        selectTab(MainTab.HOME)
+                                    },
+                                    onOpenDateView = { month -> overlay = AppOverlay.DateView(month) },
+                                    onEdit = openEditSheet,
+                                )
+                                MainTab.SETTINGS -> SettingsScreen(
+                                    viewModel = settingsViewModel,
+                                    updateViewModel = updateViewModel,
+                                    appVersionName = appVersionName,
+                                    onOpenCategoryManage = { showCategoryManage = true },
+                                    onOpenPrivacy = { showPrivacy = true },
+                                )
+                            }
                         }
                     } else {
                         when (currentOverlay) {

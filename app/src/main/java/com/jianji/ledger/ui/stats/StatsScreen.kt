@@ -998,29 +998,31 @@ private fun TrendPeriodSwitch(
         TrendPeriod.MONTH to "月",
         TrendPeriod.YEAR to "年",
     )
+    val containerShape = RoundedCornerShape(10.dp)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(containerShape)
             .background(colorScheme.surfaceVariant)
-            .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(999.dp))
-            .padding(3.dp),
+            .border(1.dp, colorScheme.outlineVariant, containerShape)
+            .padding(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { (period, label) ->
             val isSelected = period == selected
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(if (isSelected) colorScheme.primary else Color.Transparent)
                     .clickable(role = Role.Button) { onSelect(period) }
                     .semantics { this.selected = isSelected }
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = label,
                     color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,

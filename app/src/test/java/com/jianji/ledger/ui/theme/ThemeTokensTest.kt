@@ -1,5 +1,6 @@
 package com.jianji.ledger.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import com.jianji.ledger.domain.FontSizeSetting
 import com.jianji.ledger.domain.ThemePreset
 import org.junit.Assert.assertEquals
@@ -102,5 +103,12 @@ class ThemeTokensTest {
             assertEquals("#131D31", dark.donutHoleHex)
         }
         assertNotEquals(ThemeTokens.primaryHex(ThemePreset.ROCK), ThemeTokens.primaryHex(ThemePreset.PINE))
+    }
+
+    @Test fun inverseSurfaceOnSurfaceContrastsInBothModes() {
+        // 趋势图金额气泡使用 inverseSurface 背景 + inverseOnSurface 文字，暗黑模式下不能是透明白字。
+        assertEquals(Color(0xFFE9EFF8), buildColorScheme(ThemePreset.ROCK, darkTheme = false).inverseOnSurface)
+        assertEquals(Color(0xFF0A1120), buildColorScheme(ThemePreset.ROCK, darkTheme = true).inverseOnSurface)
+        assertEquals(Color(0xFFF2F5FB), buildColorScheme(ThemePreset.ROCK, darkTheme = true).inverseSurface)
     }
 }

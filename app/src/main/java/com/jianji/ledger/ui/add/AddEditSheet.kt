@@ -92,6 +92,7 @@ import com.jianji.ledger.ui.voice.VoiceInputCard
 import java.time.format.DateTimeFormatter
 import com.jianji.ledger.ui.theme.LocalThemePalette
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.defaultMinSize
 
 private val DATE_LABEL_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy/MM/dd")
 
@@ -169,13 +170,13 @@ fun AddEditSheet(
                 .fillMaxWidth()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 18.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
         ) {
             // 标题栏
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 10.dp),
+                    .padding(bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -274,13 +275,14 @@ fun AddEditSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 2.dp),
+                    .padding(top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = "分类",
                     color = colorScheme.onSurface,
                     fontSize = 12.sp,
+                    lineHeight = 15.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
@@ -288,26 +290,30 @@ fun AddEditSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    TextButton(
-                        onClick = { showNewCategoryDialog = true },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = "＋ 新建",
-                            color = colorScheme.primary,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
+                    Text(
+                        text = "＋ 新建",
+                        color = colorScheme.primary,
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { showNewCategoryDialog = true }
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                    )
                     if (hiddenCount > 0) {
-                        TextButton(
-                            onClick = { expanded = !expanded },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button) { expanded = !expanded }
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = if (expanded) "收起" else "更多 $hiddenCount 个",
                                 color = colorScheme.primary,
                                 fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                             )
                             Spacer(Modifier.width(2.dp))
@@ -338,16 +344,17 @@ fun AddEditSheet(
 
             // 常用备注
             if (commonNotes.isNotEmpty()) {
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(4.dp))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         text = "常用备注",
                         color = colorScheme.onSurfaceVariant,
                         fontSize = 10.5.sp,
+                        lineHeight = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
                             .align(Alignment.CenterVertically)
@@ -355,10 +362,10 @@ fun AddEditSheet(
                     )
                     commonNotes.forEachIndexed { index, note ->
                         val selected = draft.note == note
-                        val chipShape = RoundedCornerShape(999.dp)
+                        val chipShape = RoundedCornerShape(8.dp)
                         Box(
                             modifier = Modifier
-                                .heightIn(min = 30.dp)
+                                .defaultMinSize(minWidth = 52.dp, minHeight = 26.dp)
                                 .clip(chipShape)
                                 .background(
                                     if (selected) colorScheme.primaryContainer else colorScheme.surface,
@@ -382,7 +389,7 @@ fun AddEditSheet(
                                         ).show()
                                     },
                                 )
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                .padding(horizontal = 12.dp, vertical = 3.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -393,6 +400,7 @@ fun AddEditSheet(
                                     colorScheme.onSurface
                                 },
                                 fontSize = 11.5.sp,
+                                lineHeight = 15.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -403,7 +411,7 @@ fun AddEditSheet(
             }
 
             // 备注输入
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(4.dp))
             var noteFocused by remember { mutableStateOf(false) }
             val noteShape = RoundedCornerShape(11.dp)
             BasicTextField(
@@ -456,8 +464,9 @@ fun AddEditSheet(
                 text = "日期",
                 color = colorScheme.onSurface,
                 fontSize = 12.sp,
+                lineHeight = 15.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 12.dp, bottom = 5.dp, start = 2.dp),
+                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
             )
             val dateShape = RoundedCornerShape(11.dp)
             Row(
@@ -489,7 +498,7 @@ fun AddEditSheet(
 
             // 语音输入卡片：仅新记录显示，编辑记录时隐藏
             if (!isEditing && voiceUiVisible) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 VoiceInputCard(
                     state = voiceState,
                     onMicTap = onVoiceMicClick,
@@ -499,7 +508,7 @@ fun AddEditSheet(
 
             // 编辑时的来源 / 类型标签
             if (isEditing) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     InfoTag(text = draft.source.label)
                     InfoTag(text = TxnType.PAYMENT.label)
@@ -509,7 +518,7 @@ fun AddEditSheet(
             // 错误提示（语音错误已在卡片内展示同一文案时不重复显示）
             val displayedError = errorMessage ?: viewModelErrorMessage?.takeIf { it != voiceError }
             if (displayedError != null) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = displayedError,
                     color = colorScheme.error,
@@ -519,7 +528,7 @@ fun AddEditSheet(
             }
 
             // 保存
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             Button(
                 onClick = {
                     val error = viewModel.save()
@@ -592,12 +601,12 @@ internal fun CategoryPickerGrid(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         categories.chunked(3).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 rowItems.forEach { category ->
                     CategoryPill(
@@ -629,7 +638,7 @@ private fun CategoryPill(
     val accentText = if (isDark) colorScheme.primary else colorFromHex(palette.primaryDeepHex)
     Row(
         modifier = modifier
-            .height(46.dp)
+            .height(40.dp)
             .clip(shape)
             .background(if (selected) colorScheme.primaryContainer else colorFromHex(palette.surfaceVariantHex))
             .border(
@@ -645,7 +654,7 @@ private fun CategoryPill(
         // 原型 v0.4：分类胶囊里的图标统一中性蓝灰，选中后为主色实底。
         Box(
             modifier = Modifier
-                .size(26.dp)
+                .size(24.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(
                     if (selected) colorScheme.primary else colorFromHex(palette.iconNeutralBackgroundHex),
@@ -656,13 +665,14 @@ private fun CategoryPill(
                 imageVector = categoryIcon(category),
                 contentDescription = null,
                 tint = if (selected) colorScheme.onPrimary else colorFromHex(palette.iconNeutralTintHex),
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(14.dp),
             )
         }
         Text(
             text = category.name,
             color = if (selected) accentText else colorFromHex(palette.inkSecondaryHex),
             fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

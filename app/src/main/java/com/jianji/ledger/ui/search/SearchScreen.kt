@@ -58,6 +58,7 @@ import com.jianji.ledger.ui.components.RecordRow
 import com.jianji.ledger.ui.theme.LocalThemePalette
 import androidx.compose.ui.graphics.Color
 import com.jianji.ledger.ui.components.colorFromHex
+import androidx.compose.ui.text.style.TextAlign
 
 private val SEARCH_EXAMPLES = listOf("餐饮", "瑞幸", "200", "12月24日")
 
@@ -275,6 +276,7 @@ private fun SearchIdle(onPickExample: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier = Modifier
@@ -296,16 +298,19 @@ private fun SearchIdle(onPickExample: (String) -> Unit) {
             color = colorScheme.onBackground,
             fontSize = 20.sp,
             fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             text = "可以搜备注、分类、金额或日期",
             color = colorScheme.onSurfaceVariant,
             fontSize = 12.5.sp,
+            textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(18.dp))
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SEARCH_EXAMPLES.forEach { example ->

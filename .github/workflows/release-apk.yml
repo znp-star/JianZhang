@@ -130,7 +130,7 @@ jobs:
           manifest = {
               "tag_name": tag,
               "html_url": f"https://github.com/{repo}/releases/tag/{tag}",
-              "body": "修复应用内检查更新与下载：改用 Release 静态更新清单并支持 HTTPS 重定向；首页与设置页品牌图标同步替换为钱包图标。",
+              "body": "1. 主界面支持左右滑动切换（首页 / 自动记账 / 统计 / 设置）；2. 修复暗黑模式下趋势图点击圆点金额气泡不可见；3. 修复左滑删除红色区域遮挡金额；4. 收紧记一笔弹层各项间距，快捷备注改为圆角矩形；5. 搜索空状态与趋势周期切换样式优化。",
               "assets": assets,
           }
           pathlib.Path("dist/update.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
