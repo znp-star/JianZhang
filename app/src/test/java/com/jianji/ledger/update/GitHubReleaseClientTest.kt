@@ -42,4 +42,15 @@ class GitHubReleaseClientTest {
             assertEquals("cancelled", expected.message)
         }
     }
+
+    @Test
+    fun availableSelectsApkForDeviceAbi() = runTest {
+        val result = GitHubReleaseClient(
+            ReleaseFetcher { splitReleaseJson },
+            deviceAbis = listOf("x86_64", "x86"),
+        ).check("1.0.1")
+        val info = (result as UpdateCheckResult.Available).info
+        assertEquals("1.0.2", info.versionName)
+        assertTrue(info.downloadUrl.endsWith("-x86_64.apk"))
+    }
 }

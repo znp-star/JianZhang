@@ -89,11 +89,29 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:assembleRelease --stacktrace
 
-      - name: Upload workflow artifact
+      - name: Prepare ABI split APKs
+        run: |
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
+          mkdir -p dist
+          ls -lh app/build/outputs/apk/release/*.apk
+          for f in app/build/outputs/apk/release/app-*-release.apk; do
+            abi="${f##*app-}"
+            abi="${abi%-release.apk}"
+            cp "$f" "dist/jianzhang-${VERSION}-${abi}.apk"
+          done
+          COUNT=$(ls dist/*.apk | wc -l)
+          echo "split APK count: $COUNT, version: $VERSION"
+          if [ "$COUNT" -ne 4 ]; then
+            echo "预期生成 4 个 ABI 拆分 APK，实际 $COUNT 个" >&2
+            exit 1
+          fi
+          ls -lh dist
+
+      - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: jianzhang-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          name: jianzhang-release-apks
+          path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -101,6 +119,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/app-release.apk
+          files: dist/*.apk
           generate_release_notes: true
           fail_on_unmatched_files: true

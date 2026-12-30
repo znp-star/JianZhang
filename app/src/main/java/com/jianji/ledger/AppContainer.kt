@@ -1,5 +1,6 @@
 package com.jianji.ledger
 
+import android.os.Build
 import android.content.Context
 import com.jianji.ledger.data.CategoryRepository
 import com.jianji.ledger.data.ExpenseRepository
@@ -44,7 +45,10 @@ class AppContainer internal constructor(
 
     // 更新模块（唯一联网能力）：检查、下载、校验、调起系统安装器。
     val releaseFetcher: ReleaseFetcher = HttpsReleaseFetcher(BuildConfig.UPDATE_API_URL)
-    val updateChecker: UpdateChecker = GitHubReleaseClient(releaseFetcher)
+    val updateChecker: UpdateChecker = GitHubReleaseClient(
+        releaseFetcher,
+        deviceAbis = Build.SUPPORTED_ABIS.toList(),
+    )
     val apkDownloader: ApkDownloader = ApkDownloader(UrlStreamFetcher())
     val apkInspector: ApkInspector = PackageManagerApkInspector(appContext)
     val apkVerifier: ApkVerifier = ApkVerifier(apkInspector)
