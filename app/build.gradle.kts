@@ -28,13 +28,13 @@ android {
         applicationId = "com.jianji.ledger"
         minSdk = 29
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.0.5"
+        versionCode = 7
+        versionName = "1.0.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField(
             "String",
             "UPDATE_API_URL",
-            "\"https://api.github.com/repos/znp-star/JianZhang/releases/latest\"",
+            "\"https://github.com/znp-star/JianZhang/releases/latest/download/update.json\"",
         )
     }
 

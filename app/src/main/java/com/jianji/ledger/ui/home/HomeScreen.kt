@@ -65,6 +65,9 @@ import com.jianji.ledger.ui.theme.LocalThemePalette
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.jianji.ledger.R
 
 @Composable
 fun HomeScreen(
@@ -177,21 +180,12 @@ private fun HomeTopBar(
             .padding(top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(colorScheme.primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "¥",
-                color = colorScheme.onPrimary,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold,
-            )
-        }
-        Spacer(Modifier.width(9.dp))
+        Image(
+            painter = painterResource(R.drawable.ic_brand_wallet),
+            contentDescription = null,
+            modifier = Modifier.size(32.dp),
+        )
+        Spacer(Modifier.width(8.dp))
         Text(
             text = "简账",
             color = colorScheme.onBackground,

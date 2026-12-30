@@ -85,6 +85,9 @@ import com.jianji.ledger.ui.theme.ThemeTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.jianji.ledger.R
 
 /**
  * 设置页：外观（明暗模式与四套预设主题）、记账偏好、分类管理入口、
@@ -370,20 +373,11 @@ private fun MeCard() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(11.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colorScheme.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "¥",
-                        color = colorScheme.onPrimary,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                }
+                Image(
+                    painter = painterResource(R.drawable.ic_brand_wallet),
+                    contentDescription = null,
+                    modifier = Modifier.size(46.dp),
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "简账",

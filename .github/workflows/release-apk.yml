@@ -107,11 +107,41 @@ jobs:
           fi
           ls -lh dist
 
+      - name: Generate update manifest
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          version = ""
+          for line in pathlib.Path("app/build.gradle.kts").read_text(encoding="utf-8").splitlines():
+              if "versionName" in line and "=" in line:
+                  version = line.split("=", 1)[1].strip().strip('"')
+                  break
+          tag = os.environ.get("GITHUB_REF_NAME", "")
+          if not tag.startswith("v"):
+              tag = f"v{version}"
+          repo = os.environ["GITHUB_REPOSITORY"]
+          assets = []
+          for f in sorted(pathlib.Path("dist").glob("*.apk")):
+              assets.append({
+                  "name": f.name,
+                  "size": f.stat().st_size,
+                  "browser_download_url": f"https://github.com/{repo}/releases/download/{tag}/{f.name}",
+              })
+          manifest = {
+              "tag_name": tag,
+              "html_url": f"https://github.com/{repo}/releases/tag/{tag}",
+              "body": "修复应用内检查更新与下载：改用 Release 静态更新清单并支持 HTTPS 重定向；首页与设置页品牌图标同步替换为钱包图标。",
+              "assets": assets,
+          }
+          pathlib.Path("dist/update.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(manifest, ensure_ascii=False, indent=2))
+          PY
+
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
           name: jianzhang-release-apks
-          path: dist/*.apk
+          path: dist/*
           if-no-files-found: error
           retention-days: 30
 
@@ -119,6 +149,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.apk
+          files: |
+            dist/*.apk
+            dist/update.json
           generate_release_notes: true
           fail_on_unmatched_files: true
