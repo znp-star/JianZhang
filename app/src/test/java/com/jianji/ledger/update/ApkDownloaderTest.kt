@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -158,6 +159,24 @@ class ApkDownloaderTest {
         assertTrue(progressCalls >= 1)
         assertFalse(File(dir, "jianzhang-1.1.0.apk.part").exists())
         assertFalse(File(dir, "jianzhang-1.1.0.apk").exists())
+    }
+
+    @Test
+    fun resolveHttpsRedirectFollowsOnlyHttpsTargets() {
+        assertEquals(
+            "https://release-assets.githubusercontent.com/file?sig=1",
+            resolveHttpsRedirect(
+                "https://github.com/znp-star/JianZhang/releases/download/v1.0.5/a.apk",
+                "https://release-assets.githubusercontent.com/file?sig=1",
+            ),
+        )
+        assertEquals(
+            "https://github.com/x/a.apk",
+            resolveHttpsRedirect("https://github.com/a/b.apk", "/x/a.apk"),
+        )
+        assertNull(resolveHttpsRedirect("https://github.com/a/b.apk", "http://example.com/a.apk"))
+        assertNull(resolveHttpsRedirect("https://github.com/a/b.apk", null))
+        assertNull(resolveHttpsRedirect("https://github.com/a/b.apk", "   "))
     }
 
     @Test

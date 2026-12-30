@@ -23,34 +23,61 @@ fun interface StreamFetcher {
     fun open(url: String): InputStream
 }
 
+/** 把重定向 Location 解析为绝对地址，且仅允许 https（相对地址按当前地址解析）。 */
+internal fun resolveHttpsRedirect(currentUrl: String, location: String?): String? {
+    if (location.isNullOrBlank()) return null
+    val resolved = runCatching { URL(URL(currentUrl), location).toString() }.getOrNull() ?: return null
+    return resolved.takeIf { it.startsWith("https://") }
+}
+
 class UrlStreamFetcher : StreamFetcher {
     override fun open(url: String): InputStream {
         require(url.startsWith("https://")) { "仅支持 HTTPS" }
-        val connection = URL(url).openConnection() as HttpsURLConnection
-        try {
-            connection.connectTimeout = 10_000
-            connection.readTimeout = 15_000
-            connection.instanceFollowRedirects = false
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("User-Agent", "JianZhang-Android")
-            val code = connection.responseCode
-            if (code != HttpsURLConnection.HTTP_OK) {
-                throw IOException("HTTP $code")
-            }
-            // 流关闭时一并断开连接，避免底层连接泄漏。
-            return object : FilterInputStream(connection.inputStream) {
-                override fun close() {
-                    try {
-                        super.close()
-                    } finally {
-                        connection.disconnect()
+        var currentUrl = url
+        var redirects = 0
+        while (true) {
+            val connection = URL(currentUrl).openConnection() as HttpsURLConnection
+            try {
+                connection.connectTimeout = 15_000
+                // GitHub Release 附件可能较大，读超时放宽到 30 秒，避免弱网下误判失败。
+                connection.readTimeout = 30_000
+                connection.instanceFollowRedirects = false
+                connection.requestMethod = "GET"
+                connection.setRequestProperty("User-Agent", "JianZhang-Android")
+                val code = connection.responseCode
+                if (code in REDIRECT_CODES) {
+                    val next = resolveHttpsRedirect(currentUrl, connection.getHeaderField("Location"))
+                    connection.disconnect()
+                    if (next == null || redirects >= MAX_REDIRECTS) {
+                        throw IOException("HTTP $code")
+                    }
+                    currentUrl = next
+                    redirects++
+                    continue
+                }
+                if (code != HttpsURLConnection.HTTP_OK) {
+                    throw IOException("HTTP $code")
+                }
+                // 流关闭时一并断开连接，避免底层连接泄漏。
+                return object : FilterInputStream(connection.inputStream) {
+                    override fun close() {
+                        try {
+                            super.close()
+                        } finally {
+                            connection.disconnect()
+                        }
                     }
                 }
+            } catch (t: Throwable) {
+                connection.disconnect()
+                throw t
             }
-        } catch (t: Throwable) {
-            connection.disconnect()
-            throw t
         }
+    }
+
+    private companion object {
+        val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
+        const val MAX_REDIRECTS = 5
     }
 }
 
