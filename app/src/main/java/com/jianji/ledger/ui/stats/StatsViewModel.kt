@@ -16,10 +16,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /**
- * 统计页与日期视图共享的状态持有者。
+ * 统计页状态持有者。
  * 月份范围复用 [monthBounds]：上限为当前月，下限为最早记录月份。
  */
 class StatsViewModel(
@@ -92,7 +91,7 @@ class StatsViewModel(
     }
 
     /**
-     * 切到指定月份（日期视图进入时调用）。上限不超过当前月；
+     * 切到指定月份（进入统计页同步首页月份时调用）。上限不超过当前月；
      * 同月不重置已选日期，跨月时清空所选日期让默认日期生效。
      */
     fun jumpToMonth(month: YearMonth) {
@@ -101,11 +100,6 @@ class StatsViewModel(
             selectedMonth.value = capped
             selectedDate.value = null
         }
-    }
-
-    /** 仅日期视图使用：删除记录后由仓库 Flow 自动刷新状态。 */
-    fun deleteExpense(id: Long) {
-        viewModelScope.launch { expenseRepository.delete(id) }
     }
 
     private fun currentBounds(): ClosedRange<YearMonth> =

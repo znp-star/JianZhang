@@ -130,7 +130,7 @@ jobs:
           manifest = {
               "tag_name": tag,
               "html_url": f"https://github.com/{repo}/releases/tag/{tag}",
-              "body": "1. 语音输入改为按住说话、松开结束并识别，静音自动结束延长到约 2 秒，修复话没说完就提示「没拆出金额」；2. 左右滑动切换页面时底部导航选中态即时同步；3. 统计页当天明细改为只读（不可编辑、不可删除）；4. 按住时间过短或模型未就绪时给出明确提示，首次授权后引导再次按住说话。",
+              "body": "移除统计页右上角「日期视图」按钮及独立的日期视图页面，日期切换与当天明细统一在统计页内完成（统计页当天明细保持只读）。",
               "assets": assets,
           }
           pathlib.Path("dist/update.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

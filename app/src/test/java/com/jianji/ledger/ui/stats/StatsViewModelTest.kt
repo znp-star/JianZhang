@@ -116,9 +116,9 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun setPeriodAndDeleteRefreshState() = runTest {
-        val first = addFood(2500, LocalDateTime.of(2026, 12, 25, 8, 12), "早餐")
-        val second = addFood(500, LocalDateTime.of(2026, 12, 25, 9, 0), "咖啡")
+    fun setPeriodUpdatesTrendState() = runTest {
+        addFood(2500, LocalDateTime.of(2026, 12, 25, 8, 12), "早餐")
+        addFood(500, LocalDateTime.of(2026, 12, 25, 9, 0), "咖啡")
         val vm = newVm()
         vm.uiState.first { it != null }!!
 
@@ -126,21 +126,5 @@ class StatsViewModelTest {
         val week = vm.uiState.first { it?.trend?.period == TrendPeriod.WEEK }!!
         assertEquals("最近 8 周", week.trend.subtitle)
         assertEquals(8, week.trend.points.size)
-
-        vm.selectDay(LocalDate.of(2026, 12, 25))
-        vm.deleteExpense(first)
-        val after = vm.uiState.first { it != null && it.monthTotalCents == 500 }!!
-        assertEquals(LocalDate.of(2026, 12, 25), after.selectedDate)
-        assertEquals(listOf(second), after.selectedViews.map { it.expense.id })
-        assertTrue(after.calendarDays.first { it.date.dayOfMonth == 25 }.hasRecords)
-
-        vm.deleteExpense(second)
-        val empty = vm.uiState.first { it != null && it.monthTotalCents == 0 }!!
-        // 删除后选中的日期仍在当月：日期保持合法，明细为空
-        assertEquals(LocalDate.of(2026, 12, 25), empty.selectedDate)
-        assertTrue(empty.selectedViews.isEmpty())
-        assertEquals(0, empty.activeDays)
-        assertEquals(31, empty.calendarDays.size)
-        assertEquals(TrendPeriod.WEEK, empty.trend.period)
     }
 }

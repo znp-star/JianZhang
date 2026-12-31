@@ -36,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,8 +98,6 @@ import kotlin.math.roundToInt
 fun StatsScreen(
     viewModel: StatsViewModel,
     onSelectFilter: (HomeFilter) -> Unit,
-    onOpenDateView: (YearMonth) -> Unit,
-    onEdit: (Long) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val bounds by viewModel.monthBounds.collectAsStateWithLifecycle()
@@ -119,10 +116,7 @@ fun StatsScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "header") {
-            StatsHeader(
-                month = current.month,
-                onOpenDateView = { onOpenDateView(current.month) },
-            )
+            StatsHeader(month = current.month)
         }
         item(key = "calendar") {
             StatsCalendarCard(
@@ -141,10 +135,6 @@ fun StatsScreen(
                     today = today,
                     views = current.selectedViews,
                     dayTotalCents = selectedDayTotal,
-                    swipeDeleteEnabled = false,
-                    onEdit = onEdit,
-                    onDeleteRequest = {},
-                    editEnabled = false,
                 )
             }
         }
@@ -171,54 +161,25 @@ fun StatsScreen(
 @Composable
 private fun StatsHeader(
     month: YearMonth,
-    onOpenDateView: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val palette = LocalThemePalette.current
-    val isDark = colorScheme.background.luminance() < 0.5f
-    val accentText = if (isDark) colorScheme.primary else colorFromHex(palette.primaryDeepHex)
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "统计",
-                color = colorScheme.onBackground,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "${month.year}年${month.monthValue}月 · 日历、支出占比与消费趋势",
-                color = colorScheme.onSurfaceVariant,
-                fontSize = 11.5.sp,
-            )
-        }
-        TextButton(
-            onClick = onOpenDateView,
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(colorScheme.primaryContainer)
-                .border(1.dp, colorScheme.primary.copy(alpha = 0.22f), RoundedCornerShape(999.dp)),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.CalendarToday,
-                contentDescription = null,
-                tint = accentText,
-                modifier = Modifier.size(14.dp),
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(
-                text = "日期视图",
-                color = accentText,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
+        Text(
+            text = "统计",
+            color = colorScheme.onBackground,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = "${month.year}年${month.monthValue}月 · 日历、支出占比与消费趋势",
+            color = colorScheme.onSurfaceVariant,
+            fontSize = 11.5.sp,
+        )
     }
 }
 
@@ -244,7 +205,7 @@ internal fun StatsCard(
 }
 
 /**
- * 月历卡：统计页与日期视图共用。
+ * 统计页月历卡。
  * 7 列网格（周一为每周第一天），前导空白占位；选中日期实心主色，今天描边，热力背景随金额比例变化。
  */
 @Composable
@@ -487,9 +448,7 @@ private fun CalendarDayCell(
 }
 
 /**
- * 选中日期明细卡：统计页与日期视图共用。
- * 统计页只读：swipeDeleteEnabled = false 且 editEnabled = false（不可左滑、不可点击编辑）；
- * 日期视图两者都为 true（可点击编辑、可左滑删除）。
+ * 统计页选中日期明细卡（只读）：不可点击编辑、不可左滑删除。
  */
 @Composable
 internal fun SelectedDayDetailCard(
@@ -497,10 +456,6 @@ internal fun SelectedDayDetailCard(
     today: LocalDate?,
     views: List<ExpenseView>,
     dayTotalCents: Int,
-    swipeDeleteEnabled: Boolean,
-    onEdit: (Long) -> Unit,
-    onDeleteRequest: (ExpenseView) -> Unit,
-    editEnabled: Boolean = true,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -576,11 +531,11 @@ internal fun SelectedDayDetailCard(
             views.forEach { view ->
                 RecordRow(
                     view = view,
-                    swipeDeleteEnabled = swipeDeleteEnabled,
-                    onClick = { onEdit(view.expense.id) },
-                    onDelete = { onDeleteRequest(view) },
+                    swipeDeleteEnabled = false,
+                    onClick = {},
+                    onDelete = {},
                     modifier = Modifier.fillMaxWidth(),
-                    clickable = editEnabled,
+                    clickable = false,
                 )
             }
         }

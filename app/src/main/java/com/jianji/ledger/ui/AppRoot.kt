@@ -52,7 +52,6 @@ import com.jianji.ledger.ui.category.CategoryManageSheet
 import com.jianji.ledger.ui.category.CategoryManageViewModel
 import com.jianji.ledger.ui.components.HomeFilter
 import com.jianji.ledger.ui.components.colorFromHex
-import com.jianji.ledger.ui.dateview.DateViewScreen
 import com.jianji.ledger.ui.home.HomeScreen
 import com.jianji.ledger.ui.home.HomeViewModel
 import com.jianji.ledger.ui.pending.PendingPickerSheet
@@ -70,7 +69,6 @@ import com.jianji.ledger.ui.stats.StatsViewModel
 import com.jianji.ledger.ui.theme.JianZhangTheme
 import com.jianji.ledger.ui.theme.LocalThemePalette
 import com.jianji.ledger.update.UpdateInfo
-import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -85,7 +83,6 @@ enum class MainTab { HOME, AUTO, STATS, SETTINGS }
 
 sealed interface AppOverlay {
     data object Search : AppOverlay
-    data class DateView(val month: YearMonth) : AppOverlay
 }
 
 @Composable
@@ -364,8 +361,6 @@ fun AppRoot(
                                         homeViewModel.setFilter(filter)
                                         selectTab(MainTab.HOME)
                                     },
-                                    onOpenDateView = { month -> overlay = AppOverlay.DateView(month) },
-                                    onEdit = openEditSheet,
                                 )
                                 MainTab.SETTINGS -> SettingsScreen(
                                     viewModel = settingsViewModel,
@@ -386,12 +381,6 @@ fun AppRoot(
                                     overlay = null
                                     openEditSheet(id)
                                 },
-                            )
-                            is AppOverlay.DateView -> DateViewScreen(
-                                month = currentOverlay.month,
-                                viewModel = statsViewModel,
-                                onClose = { overlay = null },
-                                onEdit = openEditSheet,
                             )
                         }
                     }

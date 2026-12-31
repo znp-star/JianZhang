@@ -42,7 +42,7 @@ private fun netCents(expense: Expense): Int =
     (expense.amountCents - expense.refundedCents).coerceAtLeast(0)
 
 /**
- * 构建统计页 / 日期视图的展示状态。
+ * 构建统计页的展示状态。
  * - calendarDays 覆盖当月 1 号到月末，前导空白由 UI 处理；
  * - monthTotalCents 取整月净额合计，activeDays 统计当日净额合计 > 0 的天数；
  * - selectedDate 不在 month 时：当前月回退今天，非当前月回退该月最后一条有记录日期，无记录则当月 1 号；
