@@ -14,14 +14,15 @@ sealed interface EndpointAction {
  * - 每帧累加 [elapsedMs]（每帧 [frameMillis] 毫秒）；
  * - `rms >= speechThreshold` 视为说话：置 [hasSpeech] 并清零静音累计；
  * - 说话后连续静音累计**超过** [silenceAfterSpeechMs] 返回 [EndpointAction.StopSilence]
- *   （30ms 帧、900ms 阈值时：连续 30 个静音帧 = 900ms 仍 Continue，第 31 帧 = 930ms 结束，约 0.9 秒）；
+ *   （默认 2000ms：30ms 帧下连续 66 个静音帧 = 1980ms 仍 Continue，第 67 帧 = 2010ms 结束，
+ *   避免说话中自然停顿约 1 秒就被提前截断）；
  * - 任意帧达到 [maxDurationMs] 返回 [EndpointAction.StopMaxDuration]（优先于静音结束）；
  * - 全程静音不会因静音结束，只在达到 [maxDurationMs] 时返回 [EndpointAction.StopMaxDuration]；
  * - 一旦返回终止动作，后续帧继续返回同一终止动作，直到 [reset]。
  */
 class EndpointTracker(
     private val frameMillis: Int = 30,
-    private val silenceAfterSpeechMs: Int = 900,
+    private val silenceAfterSpeechMs: Int = 2_000,
     private val maxDurationMs: Int = 60_000,
     private val speechThreshold: Float = 0.02f,
 ) {

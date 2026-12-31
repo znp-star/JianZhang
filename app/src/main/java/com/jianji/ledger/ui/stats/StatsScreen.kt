@@ -144,6 +144,7 @@ fun StatsScreen(
                     swipeDeleteEnabled = false,
                     onEdit = onEdit,
                     onDeleteRequest = {},
+                    editEnabled = false,
                 )
             }
         }
@@ -487,7 +488,8 @@ private fun CalendarDayCell(
 
 /**
  * 选中日期明细卡：统计页与日期视图共用。
- * 统计页 [swipeDeleteEnabled] = false（不可左滑，且不渲染删除节点）；日期视图为 true。
+ * 统计页只读：swipeDeleteEnabled = false 且 editEnabled = false（不可左滑、不可点击编辑）；
+ * 日期视图两者都为 true（可点击编辑、可左滑删除）。
  */
 @Composable
 internal fun SelectedDayDetailCard(
@@ -498,6 +500,7 @@ internal fun SelectedDayDetailCard(
     swipeDeleteEnabled: Boolean,
     onEdit: (Long) -> Unit,
     onDeleteRequest: (ExpenseView) -> Unit,
+    editEnabled: Boolean = true,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -577,6 +580,7 @@ internal fun SelectedDayDetailCard(
                     onClick = { onEdit(view.expense.id) },
                     onDelete = { onDeleteRequest(view) },
                     modifier = Modifier.fillMaxWidth(),
+                    clickable = editEnabled,
                 )
             }
         }

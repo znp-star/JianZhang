@@ -130,7 +130,7 @@ jobs:
           manifest = {
               "tag_name": tag,
               "html_url": f"https://github.com/{repo}/releases/tag/{tag}",
-              "body": "1. 主界面支持左右滑动切换（首页 / 自动记账 / 统计 / 设置）；2. 修复暗黑模式下趋势图点击圆点金额气泡不可见；3. 修复左滑删除红色区域遮挡金额；4. 收紧记一笔弹层各项间距，快捷备注改为圆角矩形；5. 搜索空状态与趋势周期切换样式优化。",
+              "body": "1. 语音输入改为按住说话、松开结束并识别，静音自动结束延长到约 2 秒，修复话没说完就提示「没拆出金额」；2. 左右滑动切换页面时底部导航选中态即时同步；3. 统计页当天明细改为只读（不可编辑、不可删除）；4. 按住时间过短或模型未就绪时给出明确提示，首次授权后引导再次按住说话。",
               "assets": assets,
           }
           pathlib.Path("dist/update.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -323,4 +323,39 @@ class AddEditViewModelVoiceTest {
         assertEquals("", vm.draft.value!!.amountText)
         assertEquals(ExpenseSource.MANUAL, vm.draft.value!!.source)
     }
+
+    @Test
+    fun pressHoldFlowRecordsTranscribesAndPrefillsDraft() = runTest {
+        val src = FakeAudioSource()
+        val vm = newVm(
+            recognizer = SpeechRecognizer { _, _ -> "午饭 25" },
+            scope = this,
+            audioSource = src,
+        )
+        vm.startNew(now)
+        vm.onVoicePressStart()
+        advanceUntilIdle()
+        assertTrue(vm.voiceState.value is VoiceInputState.Recording)
+        repeat(12) { src.onFrame!!(ShortArray(480) { 10_000 }) } // 按住 360ms
+
+        vm.onVoicePressEnd()
+        advanceUntilIdle()
+
+        val d = vm.draft.value!!
+        assertEquals("25.00", d.amountText)
+        assertEquals(foodId, d.categoryId)
+        assertEquals("午饭", d.note)
+        assertEquals(ExpenseSource.VOICE, d.source)
+        assertNull(vm.voiceError.value)
+        assertNull(vm.errorMessage.value)
+    }
+
+    @Test
+    fun permissionGrantedPromptsToHoldAgain() = runTest {
+        val vm = newVm()
+        vm.startNew(now)
+        vm.onVoicePermissionGranted()
+        assertEquals("已获得麦克风权限，请按住麦克风说话", vm.voiceError.value)
+        assertNull(vm.errorMessage.value)
+    }
 }

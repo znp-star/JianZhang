@@ -233,12 +233,14 @@ fun AppRoot(
             }
         }
         LaunchedEffect(pagerState) {
-            snapshotFlow { pagerState.settledPage }.collectLatest { page ->
-                val settledTab = MainTab.entries[page]
-                if (settledTab == MainTab.STATS && tab != MainTab.STATS) {
+            // 用 currentPage（越过中线即更新）而不是 settledPage（回弹动画结束才更新），
+            // 让底部导航选中态随着滑动同步切换，而不是等页面完全停稳后才延迟跳过去。
+            snapshotFlow { pagerState.currentPage }.collectLatest { page ->
+                val currentTab = MainTab.entries[page]
+                if (currentTab == MainTab.STATS && tab != MainTab.STATS) {
                     homeViewModel.uiState.value?.month?.let { statsViewModel.jumpToMonth(it) }
                 }
-                tab = settledTab
+                tab = currentTab
             }
         }
 

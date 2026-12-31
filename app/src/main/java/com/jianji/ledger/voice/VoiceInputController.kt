@@ -79,6 +79,45 @@ class VoiceInputController(
 
     fun toggleRecording() = onMicTap()
 
+    /**
+     * 按住说话：按下时开始一次会话（仅 Idle/Error 状态生效）。
+     * 与 [onMicTap] 的点击切换不同，配合 [pressEnd] 实现「按住录音、松开解析」。
+     */
+    fun pressStart() {
+        when (_state.value) {
+            is VoiceInputState.Idle, is VoiceInputState.Error -> startSession()
+            else -> Unit
+        }
+    }
+
+    /**
+     * 松开麦克风：录音中则结束录音并转写；按住不足 [MIN_PRESS_MS] 或模型尚未就绪就松手时
+     * 取消本次会话并给出中文提示，避免把极短片段送去识别后报「没拆出金额」。
+     */
+    fun pressEnd() {
+        when (_state.value) {
+            is VoiceInputState.Loading -> cancelWithHint(PRESS_NOT_READY_MESSAGE)
+            is VoiceInputState.Recording -> {
+                val session = activeSession
+                if (session != null && session.elapsedMs < MIN_PRESS_MS) {
+                    cancelWithHint(PRESS_TOO_SHORT_MESSAGE)
+                } else {
+                    requestStop()
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun cancelWithHint(message: String) {
+        cancel()
+        _state.value = VoiceInputState.Error(message)
+        runCatching { onError?.invoke(message) }
+        if (_state.value is VoiceInputState.Error) {
+            _state.value = VoiceInputState.Idle
+        }
+    }
+
     fun cancel() {
         val session = activeSession
         activeSession = null
@@ -290,6 +329,9 @@ class VoiceInputController(
         const val RECORD_FAILED_MESSAGE = "录音失败，请检查麦克风权限"
         const val EMPTY_RESULT_MESSAGE = "没听清，请再试一次"
         const val TRANSCRIBE_FAILED_MESSAGE = "语音识别失败，请重试"
+        const val PRESS_TOO_SHORT_MESSAGE = "按住时间太短，请按住麦克风说完再松开"
+        const val PRESS_NOT_READY_MESSAGE = "语音模型还在准备，请稍候再按住说话"
+        private const val MIN_PRESS_MS = 300L
         private const val DEFAULT_FRAME_MILLIS = 30L
     }
 }

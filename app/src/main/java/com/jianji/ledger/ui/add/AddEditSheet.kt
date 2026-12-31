@@ -121,12 +121,24 @@ fun AddEditSheet(
     val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        if (granted) viewModel.onMicTap() else viewModel.onVoicePermissionDenied()
+        if (granted) viewModel.onVoicePermissionGranted() else viewModel.onVoicePermissionDenied()
     }
-    val onVoiceMicClick: () -> Unit = {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+    val hasAudioPermission = {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
-        ) {
+    }
+    // 长按录音：按下开始、松开结束；未授权时先申请权限（系统弹窗会打断本次按压）。
+    val onVoiceMicPressStart: () -> Unit = {
+        if (hasAudioPermission()) {
+            viewModel.onVoicePressStart()
+        } else {
+            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    val onVoiceMicPressEnd: () -> Unit = { viewModel.onVoicePressEnd() }
+    // 无障碍双击的点击切换兜底。
+    val onVoiceMicClick: () -> Unit = {
+        if (hasAudioPermission()) {
             viewModel.onMicTap()
         } else {
             recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -501,7 +513,9 @@ fun AddEditSheet(
                 Spacer(Modifier.height(8.dp))
                 VoiceInputCard(
                     state = voiceState,
-                    onMicTap = onVoiceMicClick,
+                    onMicPressStart = onVoiceMicPressStart,
+                    onMicPressEnd = onVoiceMicPressEnd,
+                    onMicClick = onVoiceMicClick,
                     errorText = voiceError,
                 )
             }

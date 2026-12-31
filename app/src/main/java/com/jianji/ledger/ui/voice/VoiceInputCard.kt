@@ -7,7 +7,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,19 +42,32 @@ import com.jianji.ledger.ui.components.colorFromHex
 import com.jianji.ledger.ui.theme.LocalThemePalette
 import com.jianji.ledger.voice.VoiceInputState
 import java.util.Locale
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 
 /**
- * 记一笔弹层内的语音输入卡片（原型 v0.4 .voice-box 浅蓝玻璃风格）：
- * 主色 8% → 4% 的浅色玻璃渐变 + 主色描边，左侧标题与状态副文案，右侧主色圆形麦克风按钮；录音时按钮脉冲高亮。
- * 点击按钮始终回调 [onMicTap]（录音中点击=结束录音；Loading/Transcribing 由控制器忽略）。
+ * 记一笔弹层内的语音输入卡片（原型 v0.4 .voice-box 浅色玻璃风格）：
+ * 主色 8% → 4% 的浅蓝玻璃渐变 + 主色描边，左侧标题与状态副文案，右侧主色圆形麦克风按钮；录音时按钮脉冲高亮。
+ * 麦克风采用「按住说话、松开结束」：按下回调 [onMicPressStart]，抬起/取消回调 [onMicPressEnd]；
+ * 无障碍双击通过语义 onClick 走 [onMicClick] 的点击切换兜底。
  */
 @Composable
 fun VoiceInputCard(
     state: VoiceInputState,
-    onMicTap: () -> Unit,
+    onMicPressStart: () -> Unit,
+    onMicPressEnd: () -> Unit,
+    onMicClick: () -> Unit,
     modifier: Modifier = Modifier,
     errorText: String? = null,
 ) {
+    val currentOnMicPressStart by rememberUpdatedState(onMicPressStart)
+    val currentOnMicPressEnd by rememberUpdatedState(onMicPressEnd)
+    val currentOnMicClick by rememberUpdatedState(onMicClick)
     val colorScheme = MaterialTheme.colorScheme
     val palette = LocalThemePalette.current
     val isDark = colorScheme.background.luminance() < 0.5f
@@ -78,9 +90,9 @@ fun VoiceInputCard(
     }
 
     val subtitle = when (state) {
-        VoiceInputState.Idle, is VoiceInputState.Error -> "点右侧麦克风，自动拆出金额和分类"
+        VoiceInputState.Idle, is VoiceInputState.Error -> "按住右侧麦克风说话，松开自动拆出金额和分类"
         VoiceInputState.Loading -> "正在准备离线语音模型…"
-        is VoiceInputState.Recording -> "正在听… ${formatElapsedSeconds(state.elapsedMs)} 秒"
+        is VoiceInputState.Recording -> "正在听… ${formatElapsedSeconds(state.elapsedMs)} 秒（松开结束）"
         VoiceInputState.Transcribing -> "识别中…"
     }
     val shownError = errorText?.takeIf { it.isNotBlank() }
@@ -111,7 +123,7 @@ fun VoiceInputCard(
                     .padding(start = 2.dp),
             ) {
                 Text(
-                    text = "点一下，说一句就记好",
+                    text = "按住说话，松开就记好",
                     color = colorScheme.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
@@ -135,8 +147,25 @@ fun VoiceInputCard(
                     .background(
                         if (state is VoiceInputState.Recording) colorScheme.error else colorScheme.primary,
                     )
-                    .clickable(role = Role.Button, onClick = onMicTap)
-                    .semantics { contentDescription = "语音输入" },
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            currentOnMicPressStart()
+                            try {
+                                waitForUpOrCancellation()
+                            } finally {
+                                currentOnMicPressEnd()
+                            }
+                        }
+                    }
+                    .semantics {
+                        contentDescription = "按住说话，松开结束"
+                        role = Role.Button
+                        onClick(label = "语音输入") {
+                            currentOnMicClick()
+                            true
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

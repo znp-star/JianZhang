@@ -303,4 +303,80 @@ class VoiceInputControllerTest {
         assertEquals(VoiceInputState.Idle, c.state.value)
         assertEquals(0, recog.calls)
     }
+
+    @Test
+    fun pressHoldStartsAndReleaseStopsAndParses() = runTest {
+        val recog = FakeRecognizer()
+        val src = FakeAudioSource()
+        var parsed: String? = null
+        val c = VoiceInputController(recog, { src }, { EnergyVadGate() }, this)
+        c.onParsed = { parsed = it }
+
+        c.pressStart()
+        runCurrent()
+        assertTrue(c.state.value is VoiceInputState.Recording)
+        assertEquals(1, src.started)
+
+        val loud = ShortArray(480) { 10_000 }
+        repeat(12) { src.onFrame!!(loud) } // 按住录音 360ms
+        c.pressEnd()
+        advanceUntilIdle()
+
+        assertEquals("午饭 25", parsed)
+        assertEquals(1, recog.calls)
+        assertEquals(1, src.stopped)
+        assertEquals(VoiceInputState.Idle, c.state.value)
+    }
+
+    @Test
+    fun shortPressCancelsParsingAndReportsHoldHint() = runTest {
+        val recog = FakeRecognizer()
+        val src = FakeAudioSource()
+        var parsed: String? = null
+        var error: String? = null
+        val c = VoiceInputController(recog, { src }, { EnergyVadGate() }, this)
+        c.onParsed = { parsed = it }
+        c.onError = { error = it }
+
+        c.pressStart()
+        runCurrent()
+        src.onFrame!!(ShortArray(480) { 10_000 }) // 仅 30ms 就松手
+        c.pressEnd()
+        advanceUntilIdle()
+
+        assertNull(parsed)
+        assertEquals(0, recog.calls)
+        assertEquals(VoiceInputController.PRESS_TOO_SHORT_MESSAGE, error)
+        assertEquals(VoiceInputState.Idle, c.state.value)
+        assertEquals(1, src.stopped)
+    }
+
+    @Test
+    fun releaseBeforeModelReadyCancelsWithHint() = runTest {
+        val recog = FakeRecognizer()
+        val src = FakeAudioSource()
+        val readyGate = CompletableDeferred<Boolean>()
+        var error: String? = null
+        val c = VoiceInputController(
+            recognizer = recog,
+            recorderFactory = { src },
+            endpointFactory = { EnergyVadGate() },
+            scope = this,
+            ensureReady = { readyGate.await() },
+        )
+        c.onError = { error = it }
+
+        c.pressStart()
+        runCurrent()
+        assertEquals(VoiceInputState.Loading, c.state.value)
+        c.pressEnd()
+        advanceUntilIdle()
+        readyGate.complete(true)
+        advanceUntilIdle()
+
+        assertEquals(VoiceInputController.PRESS_NOT_READY_MESSAGE, error)
+        assertEquals(0, recog.calls)
+        assertEquals(0, src.started)
+        assertEquals(VoiceInputState.Idle, c.state.value)
+    }
 }

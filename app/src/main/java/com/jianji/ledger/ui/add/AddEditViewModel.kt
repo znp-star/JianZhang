@@ -178,6 +178,24 @@ class AddEditViewModel(
         voiceController.onMicTap()
     }
 
+    /** 按住麦克风：仅新记录且表单存在时开始录音；每次新会话前清空旧的语音错误。 */
+    fun onVoicePressStart() {
+        val current = _draft.value ?: return
+        if (current.editingId != null || !_voiceUiVisible.value) return
+        clearErrors()
+        voiceController.pressStart()
+    }
+
+    /** 松开麦克风：结束录音并进入识别解析（按住过短会由控制器给出提示）。 */
+    fun onVoicePressEnd() {
+        voiceController.pressEnd()
+    }
+
+    /** 用户刚授予麦克风权限：按住手势已被系统弹窗打断，提示再次按住说话。 */
+    fun onVoicePermissionGranted() {
+        _voiceError.value = VOICE_PERMISSION_GRANTED_HINT
+    }
+
     /** 用户拒绝麦克风权限时由弹层回调。 */
     fun onVoicePermissionDenied() {
         val message = VOICE_PERMISSION_MESSAGE
@@ -372,5 +390,6 @@ class AddEditViewModel(
         const val CREATE_FAILED_MESSAGE = "新建分类失败，请重试"
         const val PARSE_FAILED_MESSAGE = "没拆出金额，请再说一次"
         const val VOICE_PERMISSION_MESSAGE = "需要麦克风权限才能语音记账"
+    const val VOICE_PERMISSION_GRANTED_HINT = "已获得麦克风权限，请按住麦克风说话"
     }
 }

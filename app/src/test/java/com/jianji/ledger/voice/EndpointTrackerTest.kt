@@ -15,6 +15,13 @@ class EndpointTrackerTest {
         assertEquals(EndpointAction.StopSilence, t.onFrame(0.0f)) // 结束后不再返回 Continue
     }
 
+    @Test fun defaultToleratesTwoSecondsPauseAfterSpeech() {
+        val t = EndpointTracker(frameMillis = 30)
+        repeat(5) { assertEquals(EndpointAction.Continue, t.onFrame(0.5f)) } // 说话 150ms
+        repeat(66) { assertEquals(EndpointAction.Continue, t.onFrame(0.0f)) } // 静音 1980ms 仍继续，不会 1 秒左右提前截断
+        assertEquals(EndpointAction.StopSilence, t.onFrame(0.0f)) // 第 67 帧 = 2010ms 超过 2 秒才结束
+    }
+
     @Test fun pureSilenceDoesNotStopBeforeMaxDuration() {
         val t = EndpointTracker(frameMillis = 30, maxDurationMs = 60_000)
         repeat(1999) { assertEquals(EndpointAction.Continue, t.onFrame(0.0f)) }

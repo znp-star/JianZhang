@@ -50,6 +50,7 @@ fun RecordRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     showDate: Boolean = false,
+    clickable: Boolean = true,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val palette = LocalThemePalette.current
@@ -94,12 +95,18 @@ fun RecordRow(
                 .clip(rowShape)
                 .background(rowBackground)
                 .border(1.dp, rowBorder, rowShape)
-                .clickable(role = Role.Button) {
-                    val state = swipeState
-                    if (state == null || (!state.isOpen && !state.dragging && !state.suppressClick)) {
-                        onClick()
-                    }
-                }
+                .then(
+                    if (clickable) {
+                        Modifier.clickable(role = Role.Button) {
+                            val state = swipeState
+                            if (state == null || (!state.isOpen && !state.dragging && !state.suppressClick)) {
+                                onClick()
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp),
